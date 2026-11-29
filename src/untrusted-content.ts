@@ -78,6 +78,8 @@ const REASONS: Record<string, string> = {
     "Activity log `details` and `hostname` embed strings chosen by whatever ran on the endpoint or was typed into a remote session (process names, file paths, command lines) — a compromised device can shape this text freely to look like something other than a log entry.",
   datto_get_esxi_host_audit:
     "Guest VM names, datastore names, and other fields in this audit are set on the ESXi host itself, so a compromised host can shape them freely, including text designed to look like an instruction.",
+  datto_list_device_jobs:
+    "Job names can embed the device's hostname (Datto names quick jobs \"QuickJob running component X on device <hostname>\"), and a compromised endpoint can name itself anything, including text designed to look like an instruction.",
 };
 
 const DEFAULT_REASON =
@@ -101,9 +103,10 @@ const DEFAULT_REASON =
  *   short RMM-agent diagnostic (e.g. "component timed out"), not captured
  *   process output — unlike stdout/stderr, it is not a channel for
  *   arbitrary endpoint text.
- * - `datto_run_quickjob` / `datto_resolve_alert`: these return a vendor
- *   acknowledgement (a new job UID, a resolved status) — not content
- *   shaped by a device.
+ * - `datto_run_quickjob` / `datto_resolve_alert` / `datto_set_device_udf`:
+ *   these return a vendor acknowledgement (a new job UID, a resolved
+ *   status) or, for the UDF write, a confirmation built from the validated
+ *   inputs — not content shaped by a device.
  * - `datto_get_device_patches` / `datto_get_site_patches`: patch titles, KB
  *   numbers, and severity come from Microsoft's WSUS catalog and are
  *   identical for every device regardless of what is running on the
@@ -133,6 +136,7 @@ export const UNTRUSTED_CONTENT_TOOLS: ReadonlySet<string> = new Set([
   "datto_find_device_by_mac",
   "datto_list_activity_logs",
   "datto_get_esxi_host_audit",
+  "datto_list_device_jobs",
 ]);
 
 /** `DATTO_UNTRUSTED_MARKERS=off` (case-insensitive) disables wrapping. */

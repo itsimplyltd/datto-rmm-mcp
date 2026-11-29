@@ -62,6 +62,8 @@ import { listUsers } from "./users.js";
 import { findDevicesByMacAddress } from "./mac-lookup.js";
 import { listSiteNetworkInterfaces } from "./network-interfaces.js";
 import { getEsxiHostAudit } from "./esxi-audit.js";
+import { parseDeviceUid, parseUdfFields } from "./udf.js";
+import { listDeviceJobs } from "./device-jobs.js";
 import {
   applyUntrustedContentMarkers,
   type ToolResultLike,
@@ -404,7 +406,89 @@ interface QuickJobRequestBody {
  * elicitation helpers (`utils/elicitation.ts`) resolve the right server
  * even after await gaps. See `utils/server-ref.ts` for why this matters.
  */
-export function createMcpServer(credentialOverrides?: DattoCredentials): Server {
+/**
+ * Who is calling, when the server is fronted by a gateway that authenticates
+ * end users itself.
+ *
+ * The Datto RMM API has no impersonation: every job records the API account
+ * that created it, never the person who asked for it. On a shared service
+ * account that makes the job history useless for answering "who ran this?" —
+ * every entry names the integration. Carrying the caller's identity into the
+ * job NAME is the only attribution the API allows.
+ *
+ * ADVISORY, not enforced. It affects labelling only, never authorization, and
+ * a deployment without a gateway simply leaves it unset.
+ */
+export interface RequestContext {
+  /** UPN/email of the end user, from the gateway. */
+  callerUpn?: string;
+}
+
+/** Longest UPN carried into a job name. Real ones are far shorter; this only
+ *  stops a malformed value from dominating the console's activity list. */
+const MAX_CALLER_UPN_LENGTH = 64;
+
+/**
+ * Makes a gateway-supplied UPN safe to embed in a job name.
+ *
+ * Square brackets are removed, and that is the part that matters. The
+ * attribution suffix is bracket-delimited, so a UPN containing `]` could
+ * close it early and open a second one - `x] [admin@corp` would render as
+ * `Job [x] [admin@corp]` and read as though the admin had run the job. It
+ * would also defeat the idempotency check below. Real UPNs never contain
+ * brackets, so removing them costs nothing.
+ *
+ * Control characters go too (they corrupt the console's rendering and this
+ * log line), and the result is capped.
+ *
+ * @param raw - UPN as received from the gateway, if any.
+ * @returns A UPN safe to embed, or undefined if nothing usable remains.
+ */
+function sanitizeCallerUpn(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  // eslint-disable-next-line no-control-regex
+  const cleaned = raw.replace(/[\x00-\x1f\x7f[\\\]]/g, "").trim();
+  if (!cleaned) return undefined;
+  return cleaned.slice(0, MAX_CALLER_UPN_LENGTH);
+}
+
+/**
+ * Appends ` [upn]` so a job in the Datto console names the human behind it.
+ *
+ * The suffix is always the gateway's own attribution and always last. A
+ * caller-supplied name that already ends in some other bracketed text keeps
+ * it and gains the attribution after it (`Job [ticket-12] [someone@corp]`) -
+ * that text is part of the name the caller chose, not a competing claim about
+ * who ran the job.
+ *
+ * @param jobName - Name as supplied by the caller.
+ * @param callerUpn - Sanitized caller identity, if the gateway supplied one.
+ * @returns The job name, attributed when a caller is known.
+ */
+function attributeJobName(jobName: string, callerUpn?: string): string {
+  const upn = sanitizeCallerUpn(callerUpn);
+  if (!upn) return jobName;
+  // Idempotent: a retry, or a caller that already attributed the name, must
+  // not accumulate duplicate suffixes.
+  if (jobName.endsWith(`[${upn}]`)) return jobName;
+  return `${jobName} [${upn}]`;
+}
+
+/**
+ * Creates an MCP server instance for a single request.
+ *
+ * @param credentialOverrides - Datto credentials for this request. Supplied
+ * per request in gateway mode; falls back to the process environment
+ * otherwise.
+ * @param requestContext - Caller identity from the gateway, used to attribute
+ * created quick jobs. Labelling only - never authorization.
+ * @returns A configured server, to be connected to a transport and closed
+ * when the request completes.
+ */
+export function createMcpServer(
+  credentialOverrides?: DattoCredentials,
+  requestContext?: RequestContext
+): Server {
   const server = new Server(
     {
       name: "datto-rmm-mcp",
@@ -414,6 +498,9 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
       capabilities: {
         tools: {},
         resources: {},
+        extensions: {
+          "io.modelcontextprotocol/ui": {},
+        },
       },
     }
   );
@@ -423,6 +510,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           name: "datto_list_devices",
           description:
             "List devices in Datto RMM, optionally filtered. Returns { totalCount, returned, truncated, devices }: totalCount is how many devices match every filter, so returned < totalCount means the list was capped by max. Text filters are case-insensitive partial matches. To resolve one hostname to a UID, datto_find_device is lighter.",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -464,6 +552,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           name: "datto_find_device",
           description:
             "Find a device by hostname and return its UID plus a lightweight summary. Use this before datto_get_device when the user provides a hostname instead of a UID.",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -496,6 +585,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           name: "datto_get_device",
           description:
             "Get full details for a specific device by its UID. If you only have a hostname, call datto_find_device first to resolve the UID.",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -510,6 +600,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
         {
           name: "datto_list_alerts",
           description: "List open alerts. Can filter by site.",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -529,6 +620,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
         {
           name: "datto_get_alert",
           description: "Get details for a specific alert by its UID",
+          annotations: { readOnlyHint: true },
           _meta: ALERT_CARD_META,
           inputSchema: {
             type: "object",
@@ -559,6 +651,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
         {
           name: "datto_list_sites",
           description: "List all sites in the account",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -573,6 +666,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
         {
           name: "datto_get_site",
           description: "Get details for a specific site by its UID",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -588,6 +682,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           name: "datto_list_components",
           description:
             "List components (the scripts/monitors available to run as quick jobs) in the account, optionally filtered by a case-insensitive substring of the name. Use this to find a componentUid for datto_run_quickjob — otherwise there's no way to get one short of the Datto RMM web UI. Each result's `variables` lists what datto_run_quickjob's `variables` map needs to be filled in with to run that component. A quickjob HTTP 500 usually means the API user's security role is below the component's Level (Datto returns 500 where 403 belongs). The API does not expose component Level; check it in the RMM web UI under the component's settings before blaming the payload.",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -636,6 +731,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           name: "datto_get_job",
           description:
             "Get status and details for a quick job by its UID (e.g. queued/running/completed, device count, timestamps). Use this after datto_run_quickjob to check whether the job finished and how it went.",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -651,6 +747,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           name: "datto_get_job_components",
           description:
             "Get the components (scripts/actions and their variables) that make up a quick job",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -666,6 +763,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           name: "datto_get_job_results",
           description:
             "Get the result of a quick job on one specific device — status, exit code, timing, and error message if it failed. Use datto_get_job first if you need to find which devices the job ran on.",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -685,6 +783,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           name: "datto_get_job_stdout",
           description:
             "Get the captured stdout output of a quick job on a specific device. Use this to diagnose what a script actually printed when a quick job's outcome is unclear.",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -704,6 +803,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           name: "datto_get_job_stderr",
           description:
             "Get the captured stderr output of a quick job on a specific device. Use this to diagnose why a quick job failed.",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -720,9 +820,46 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           },
         },
         {
+          name: "datto_list_device_jobs",
+          description:
+            "List the jobs (quick jobs and scheduled jobs) that ran on a device, newest first, from the Datto RMM activity log. Use this to find a jobUid when you don't already have one, e.g. \"the last Get-NitroPDFInfo run on device X\" - then pass the jobUid and deviceUid to datto_get_job_results, datto_get_job_stdout or datto_get_job_stderr. Defaults to the last 7 days. Each row has the jobUid, job name, component name(s), deployment time and, for the job's most recent run, its status and run time. Datto RMM keeps results and output only for a job's LATEST run on a device, so for a recurring job the older rows carry no status and the output tools return the latest run. The API exposes no job end time. Requires the API user to have the Audit: View permission. If you only have a hostname, call datto_find_device first.",
+          annotations: { readOnlyHint: true },
+          inputSchema: {
+            type: "object",
+            properties: {
+              deviceUid: {
+                type: "string",
+                description: "The device UID",
+              },
+              since: {
+                type: "string",
+                description:
+                  "Start of the window, ISO 8601 date or date-time (UTC if no offset), e.g. 2026-11-01. Defaults to 7 days before until.",
+              },
+              until: {
+                type: "string",
+                description:
+                  "End of the window, ISO 8601 date or date-time. Defaults to now.",
+              },
+              name: {
+                type: "string",
+                description:
+                  'Case-insensitive substring filter on the job name or its component name(s), e.g. "NitroPDF".',
+              },
+              max: {
+                type: "number",
+                description: "Maximum number of job runs to return (default: 25, max: 100)",
+                default: 25,
+              },
+            },
+            required: ["deviceUid"],
+          },
+        },
+        {
           name: "datto_get_device_audit",
           description:
             "Get audit data for a device (hardware, software, OS information)",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -745,6 +882,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           name: "datto_get_device_patches",
           description:
             "Get Windows patch status for ONE device - one row per patch with its install status on that device (INSTALLED / APPROVED_PENDING / NOT_APPROVED), severity, reboot requirement and KB article. Use this to answer 'what is missing on <device>'. Follows every page; totalCount and truncated say whether the list is complete.",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -769,6 +907,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           name: "datto_get_site_patches",
           description:
             "Site-wide Windows patch summary - one row PER PATCH (not per device) with its severity, install status and totalDevices, the number of devices in the site it applies to. It does not say which devices; for 'what is missing on <device>' use datto_get_device_patches. Follows every page; totalCount and truncated say whether the list is complete. Patch descriptions are omitted unless includeDescriptions is true.",
+          annotations: { readOnlyHint: true },
           inputSchema: {
             type: "object",
             properties: {
@@ -914,6 +1053,27 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
               },
             },
             required: ["deviceUid"],
+          },
+        },
+        {
+          name: "datto_set_device_udf",
+          description:
+            "Sets user-defined fields (UDF1-UDF300) on a device. Only the fields you send change; omitted UDFs keep their current values. An empty string deletes a field.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              deviceUid: {
+                type: "string",
+                description: "The device UID",
+              },
+              udf: {
+                type: "object",
+                description:
+                  'UDF values keyed udf1 through udf300, e.g. { "udf3": "Finance" }',
+                additionalProperties: { type: "string" },
+              },
+            },
+            required: ["deviceUid", "udf"],
           },
         },
       ];
@@ -1161,11 +1321,13 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           // MCP Apps: attach the normalized payload the ui:// alert card
           // renders from. Best-effort — a null card just means no UI surface.
           const card = buildAlertCard(alert);
-          const payload = card ? { ...alert, _card: card } : alert;
+          const structuredContent = card ? { ...alert, _card: card } : alert;
+          const summary = card
+            ? `Alert on ${card.device}: ${card.title} (${card.priority}, ${card.status})`
+            : `Alert ${alertUid}: ${alert?.message ?? "no details available"}`;
           return {
-            content: [
-              { type: "text", text: JSON.stringify(payload ?? {}, null, 2) },
-            ],
+            content: [{ type: "text", text: summary }],
+            structuredContent: structuredContent ?? {},
           };
         }
 
@@ -1254,7 +1416,11 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           // of {name, value} pairs the live API actually requires. See the
           // QuickJobRequestBody comment above for why this nesting exists.
           const jobRequest: QuickJobRequestBody = {
-            jobName,
+            // Datto records the API account as the job's creator and offers no
+            // way to override it, so the caller's identity goes in the name -
+            // the one field that reaches the console's activity list. No-op
+            // when no gateway supplied one.
+            jobName: attributeJobName(jobName, requestContext?.callerUpn),
             jobComponent: {
               componentUid,
               variables: Object.entries(variables ?? {}).map(
@@ -1334,6 +1500,30 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           return {
             content: [
               { type: "text", text: JSON.stringify(stderr ?? "", null, 2) },
+            ],
+          };
+        }
+
+        // The activity log is read directly (see device-jobs.ts for why the
+        // SDK's activityLogs resource can't be used); per-job outcomes go
+        // through the SDK's jobs resource like datto_get_job_results.
+        case "datto_list_device_jobs": {
+          const { deviceUid, since, until, name: jobName, max } = args as {
+            deviceUid: string;
+            since?: string;
+            until?: string;
+            name?: string;
+            max?: number;
+          };
+          const result = await listDeviceJobs(
+            creds,
+            deviceUid,
+            (jobUid) => client.jobs.results(jobUid, deviceUid.trim()),
+            { since, until, name: jobName, max }
+          );
+          return {
+            content: [
+              { type: "text", text: JSON.stringify(result, null, 2) },
             ],
           };
         }
@@ -1464,6 +1654,30 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           return {
             content: [
               { type: "text", text: JSON.stringify(audit ?? {}, null, 2) },
+            ],
+          };
+        }
+
+        case "datto_set_device_udf": {
+          const { deviceUid, udf } = args as {
+            deviceUid: string;
+            udf: unknown;
+          };
+          const uid = parseDeviceUid(deviceUid);
+          const fields = parseUdfFields(udf);
+          // Datto documents a bare 200 with no body for this endpoint, so
+          // confirm from the validated inputs rather than the response.
+          await client.devices.setUdf(uid, fields);
+          return {
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify(
+                  { deviceUid: uid, updated: fields },
+                  null,
+                  2
+                ),
+              },
             ],
           };
         }
