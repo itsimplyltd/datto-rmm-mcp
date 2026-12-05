@@ -112,7 +112,11 @@
         padding: 8px 10px;
         background: #fafafa;
         border-left: 2px solid var(--brand-primary);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
       }
+      .details { display: grid; gap: 8px; }
+      .detail__value { font-size: 13px; overflow-wrap: anywhere; }
       .actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
       .btn {
         background: var(--brand-accent);

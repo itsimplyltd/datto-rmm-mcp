@@ -284,6 +284,68 @@ describe("MCP Apps alert card", () => {
       expect(buildAlertCard({} as never)).toBeNull();
     });
 
+    describe("live Datto v2 alert shape", () => {
+      // Shape as the real API returns it (alertSourceInfo, diagnostics,
+      // timestamp, resolved) — values are invented.
+      const liveAlert = {
+        alertUid: "00000000-1111-2222-3333-444444444444",
+        priority: "Moderate",
+        diagnostics: "\r\nAgent is not updated.\r\nProduct version is 1.2.3\r\n",
+        resolved: false,
+        resolvedBy: null,
+        resolvedOn: null,
+        muted: false,
+        ticketNumber: null,
+        timestamp: 1752750000000,
+        alertContext: {
+          "@class": "comp_script_ctx",
+          samples: { UpdateStatus: "Not updated | Product: 1.2.3", Nested: { x: 1 }, Empty: "" },
+        },
+        alertSourceInfo: {
+          deviceUid: "dev-uid",
+          deviceName: "EXAMPLE-LP-01",
+          siteUid: "site-uid",
+          siteName: "Example Site",
+        },
+        responseActions: null,
+        autoresolveMins: 15,
+      };
+
+      it("maps device, site, diagnostics, created time and status", () => {
+        const card = buildAlertCard(liveAlert as never);
+        expect(card).toMatchObject({
+          title: "Component Script",
+          priority: "Moderate",
+          status: "Open",
+          device: "EXAMPLE-LP-01",
+          site: "Example Site",
+          message: "Agent is not updated.\r\nProduct version is 1.2.3",
+          createdAt: new Date(1752750000000).toISOString(),
+          canResolve: true,
+        });
+        expect(card?.ticket).toBeUndefined();
+        expect(card?.resolvedBy).toBeUndefined();
+      });
+
+      it("keeps only scalar, non-empty monitor samples", () => {
+        expect(buildAlertCard(liveAlert as never)?.details).toEqual([
+          { label: "UpdateStatus", value: "Not updated | Product: 1.2.3" },
+        ]);
+      });
+
+      it("treats resolved: true or a resolvedOn time as resolved", () => {
+        const a = buildAlertCard({ ...liveAlert, resolved: true } as never);
+        expect(a?.canResolve).toBe(false);
+        expect(a?.status).toBe("Resolved");
+        const b = buildAlertCard({ ...liveAlert, resolvedOn: 1752760000000 } as never);
+        expect(b?.canResolve).toBe(false);
+      });
+
+      it("shows a ticket number when present", () => {
+        expect(buildAlertCard({ ...liveAlert, ticketNumber: 12345 } as never)?.ticket).toBe("12345");
+      });
+    });
+
     it("survives sparse alerts (card is best-effort)", () => {
       const card = buildAlertCard({ alertUid: "abc" } as never);
       expect(card).toEqual({
