@@ -15,12 +15,15 @@ import worker, { type Env } from "../src/worker.js";
 import {
   applyBrandInjection,
   buildAlertCard,
+  alertDeviceUid,
+  safeRmmWebUrl,
   ALERT_CARD_RESOURCE_URI,
   MCP_APP_RESOURCE_MIME,
 } from "../src/alert-card.js";
 import { ALERT_CARD_HTML } from "../src/generated/alert-card-html.js";
 
 const mockAlertsGet = vi.fn();
+const mockDevicesGet = vi.fn();
 
 vi.mock("@wyre-ai/node-datto-rmm", async (importOriginal) => {
   const actual =
@@ -29,6 +32,7 @@ vi.mock("@wyre-ai/node-datto-rmm", async (importOriginal) => {
     ...actual,
     DattoRmmClient: class {
       alerts = { get: mockAlertsGet };
+      devices = { get: mockDevicesGet };
     },
   };
 });
@@ -222,6 +226,77 @@ describe("MCP Apps alert card", () => {
         createdAt: new Date(1752742800000).toISOString(),
         canResolve: true,
       });
+    });
+
+    async function cardFor(): Promise<Record<string, unknown>> {
+      const res = await mcp(
+        {
+          jsonrpc: "2.0",
+          id: 7,
+          method: "tools/call",
+          params: { name: "datto_get_alert", arguments: { alertUid: openAlert.alertUid } },
+        },
+        { DATTO_API_KEY: "key", DATTO_API_SECRET: "secret" }
+      );
+      const body = (await res.json()) as { result?: { content?: { text?: string }[] } };
+      const rawText = body.result?.content?.[0]?.text ?? "";
+      const match = /^<datto-data>\n([\s\S]*)\n<\/datto-data>\n\n/.exec(rawText);
+      return JSON.parse(match?.[1] ?? "{}")._card;
+    }
+
+    it("links the card to the alert's device page from the device's portalUrl", async () => {
+      mockAlertsGet.mockResolvedValue(openAlert);
+      mockDevicesGet.mockReset();
+      mockDevicesGet.mockResolvedValue({ portalUrl: "https://example.rmm.datto.com/device/123" });
+      const card = await cardFor();
+      expect(mockDevicesGet).toHaveBeenCalledWith("device-1");
+      expect(card.deviceUrl).toBe("https://example.rmm.datto.com/device/123");
+    });
+
+    it("omits the link when the device lookup fails or returns an off-domain URL", async () => {
+      mockAlertsGet.mockResolvedValue(openAlert);
+      mockDevicesGet.mockReset();
+      mockDevicesGet.mockRejectedValue(new Error("boom"));
+      expect((await cardFor()).deviceUrl).toBeUndefined();
+      mockDevicesGet.mockResolvedValue({ portalUrl: "https://evil.example.com/device/1" });
+      expect((await cardFor()).deviceUrl).toBeUndefined();
+    });
+  });
+
+  describe("safeRmmWebUrl", () => {
+    it("accepts https URLs on Datto RMM hosts", () => {
+      expect(safeRmmWebUrl("https://syrah.rmm.datto.com/device/1")).toBe(
+        "https://syrah.rmm.datto.com/device/1"
+      );
+      expect(safeRmmWebUrl("https://syrah.centrastage.net/csm/x")).toBe(
+        "https://syrah.centrastage.net/csm/x"
+      );
+    });
+
+    it("rejects anything else", () => {
+      for (const bad of [
+        "http://syrah.rmm.datto.com/device/1",
+        "https://rmm.datto.com.evil.com/device/1",
+        "https://evil.com/?x=.rmm.datto.com",
+        "https://user:pw@syrah.rmm.datto.com/",
+        "https://syrah.rmm.datto.com:8443/",
+        "javascript:alert(1)",
+        "not a url",
+        `https://syrah.rmm.datto.com/${"a".repeat(400)}`,
+        42,
+        undefined,
+      ]) {
+        expect(safeRmmWebUrl(bad)).toBeUndefined();
+      }
+    });
+  });
+
+  describe("alertDeviceUid", () => {
+    it("prefers alertSourceInfo.deviceUid, then deviceUid", () => {
+      expect(alertDeviceUid({ alertSourceInfo: { deviceUid: "a" }, deviceUid: "b" })).toBe("a");
+      expect(alertDeviceUid({ deviceUid: "b" })).toBe("b");
+      expect(alertDeviceUid({})).toBeUndefined();
+      expect(alertDeviceUid(null)).toBeUndefined();
     });
   });
 
