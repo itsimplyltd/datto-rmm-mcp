@@ -18,6 +18,7 @@
  * any customer's brand. No injection = neutral card with no brand identity.
  */
 import { App } from "@modelcontextprotocol/ext-apps";
+import { extractWrappedJson } from "../src/extract-wrapped-json.js";
 
 interface Brand {
   name?: string;
@@ -186,12 +187,10 @@ applyBrand();
 app.ontoolresult = (result: { content?: Array<{ type: string; text?: string }> }) => {
   const payload = (result.content ?? []).find((c) => c.type === "text");
   if (!payload?.text) return;
-  try {
-    const card = extractCard(JSON.parse(payload.text));
-    if (card) render(card);
-  } catch {
-    /* ignore malformed payloads */
-  }
+  // datto_get_alert text is wrapped in <datto-data> (src/untrusted-content.ts);
+  // extractWrappedJson unwraps it and returns null rather than throwing.
+  const card = extractCard(extractWrappedJson(payload.text, "datto-data"));
+  if (card) render(card);
 };
 
 app.connect();
