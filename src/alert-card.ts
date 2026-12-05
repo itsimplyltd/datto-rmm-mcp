@@ -40,6 +40,8 @@ export interface AlertCard {
   ticket?: string;
   /** Monitor sample values from alertContext.samples (label → value). */
   details?: Array<{ label: string; value: string }>;
+  /** Datto RMM web page for the alert's device (alerts have no page of their own). */
+  deviceUrl?: string;
   /** True while the alert is unresolved — drives the "Resolve alert" button. */
   canResolve: boolean;
 }
@@ -190,4 +192,36 @@ export function buildAlertCard(alert: Partial<Alert> | null | undefined): AlertC
   if (details) card.details = details;
 
   return card;
+}
+
+/** Hosts the Datto RMM web app is served from (per-platform subdomains). */
+const RMM_WEB_HOST = /^[a-z0-9-]+\.(rmm\.datto\.com|centrastage\.net)$/;
+const CARD_URL_MAX_LENGTH = 300;
+
+/**
+ * Accept a Datto RMM web URL for the card's "open in Datto RMM" link only if
+ * it is https, on a Datto RMM host, and carries no credentials or port.
+ * Anything else returns undefined and the card shows no link.
+ */
+export function safeRmmWebUrl(raw: unknown): string | undefined {
+  if (typeof raw !== "string" || raw.length > CARD_URL_MAX_LENGTH) return undefined;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.port) return undefined;
+  if (!RMM_WEB_HOST.test(url.hostname)) return undefined;
+  return url.toString();
+}
+
+/** The device UID an alert relates to: live alertSourceInfo first, then the SDK field. */
+export function alertDeviceUid(alert: unknown): string | undefined {
+  const a = alert as {
+    alertSourceInfo?: { deviceUid?: unknown } | null;
+    deviceUid?: unknown;
+  } | null;
+  const uid = a?.alertSourceInfo?.deviceUid ?? a?.deviceUid;
+  return typeof uid === "string" && uid !== "" ? uid : undefined;
 }

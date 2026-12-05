@@ -33,6 +33,8 @@ import {
   applyBrandInjection,
   brandFromEnv,
   buildAlertCard,
+  alertDeviceUid,
+  safeRmmWebUrl,
 } from "./alert-card.js";
 import { ALERT_CARD_HTML } from "./generated/alert-card-html.js";
 import { getDevicePatches, getSitePatches, type InstallStatus } from "./patches.js";
@@ -1161,6 +1163,29 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           // MCP Apps: attach the normalized payload the ui:// alert card
           // renders from. Best-effort — a null card just means no UI surface.
           const card = buildAlertCard(alert);
+          // Link the card to the alert's device page (alerts have no web page
+          // of their own). Best-effort and time-boxed: any failure just means
+          // the card shows no link.
+          const deviceUid = card ? alertDeviceUid(alert) : undefined;
+          if (card && deviceUid) {
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            try {
+              const device = await Promise.race([
+                client.devices.get(deviceUid),
+                new Promise<null>((resolve) => {
+                  timer = setTimeout(() => resolve(null), 3000);
+                }),
+              ]);
+              const deviceUrl = safeRmmWebUrl(
+                (device as { portalUrl?: unknown } | null)?.portalUrl
+              );
+              if (deviceUrl) card.deviceUrl = deviceUrl;
+            } catch {
+              // No link — the card is progressive enhancement.
+            } finally {
+              if (timer) clearTimeout(timer);
+            }
+          }
           const payload = card ? { ...alert, _card: card } : alert;
           return {
             content: [

@@ -48,6 +48,7 @@ interface AlertCard {
   resolvedBy?: string;
   ticket?: string;
   details?: Array<{ label: string; value: string }>;
+  deviceUrl?: string;
   canResolve: boolean;
 }
 
@@ -144,6 +145,27 @@ function render(a: AlertCard): void {
     );
   }
 
+  const buttons: HTMLElement[] = [];
+  let linkFallback: HTMLElement | null = null;
+  if (a.deviceUrl) {
+    const url = a.deviceUrl;
+    const link = el("button", "btn btn--link", "Open device in Datto RMM") as HTMLButtonElement;
+    // The card runs in a sandboxed iframe, so the host opens the link (and
+    // may ask the user first). If it refuses, show the address to copy.
+    const fallback = el("div", "linkfallback", url);
+    fallback.hidden = true;
+    link.addEventListener("click", async () => {
+      try {
+        const res = await app.openLink({ url });
+        if (res?.isError) fallback.hidden = false;
+      } catch {
+        fallback.hidden = false;
+      }
+    });
+    buttons.push(link);
+    linkFallback = fallback;
+  }
+
   let actions: HTMLElement | null = null;
   if (a.canResolve) {
     const btn = el("button", "btn", "Resolve alert") as HTMLButtonElement;
@@ -166,8 +188,9 @@ function render(a: AlertCard): void {
         btn.textContent = "Resolve alert";
       }
     });
-    actions = el("div", "actions", btn);
+    buttons.unshift(btn);
   }
+  if (buttons.length > 0) actions = el("div", "actions", ...buttons);
 
   const body = el(
     "div",
@@ -188,6 +211,7 @@ function render(a: AlertCard): void {
     messageSection,
     detailsSection,
     actions,
+    linkFallback,
   );
 
   const root = document.getElementById("root")!;
