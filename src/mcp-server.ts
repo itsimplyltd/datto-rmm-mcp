@@ -33,6 +33,7 @@ import {
   applyBrandInjection,
   brandFromEnv,
   buildAlertCard,
+  CARD_MODEL_NOTE,
   alertDeviceUid,
   safeRmmWebUrl,
 } from "./alert-card.js";
@@ -991,6 +992,9 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
     // Every branch below returns raw tool output; wrapping happens once,
     // after this IIFE settles, via applyUntrustedContentMarkers — see
     // untrusted-content.ts for why and for which tools.
+    // Set when a card tool attached a `_card`; the model note is appended
+    // AFTER marker wrapping so it never sits inside the untrusted block.
+    let cardAttached = false;
     const result = await (async (): Promise<ToolResultLike> => {
       try {
       switch (name) {
@@ -1186,6 +1190,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
               if (timer) clearTimeout(timer);
             }
           }
+          cardAttached = Boolean(card);
           const payload = card ? { ...alert, _card: card } : alert;
           return {
             content: [
@@ -1508,7 +1513,14 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
       }
     })();
 
-    return applyUntrustedContentMarkers(name, result);
+    const marked = applyUntrustedContentMarkers(name, result);
+    if (cardAttached && !marked.isError && Array.isArray(marked.content)) {
+      return {
+        ...marked,
+        content: [...marked.content, { type: "text", text: CARD_MODEL_NOTE }],
+      };
+    }
+    return marked;
   });
 
   return server;
