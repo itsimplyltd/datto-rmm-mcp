@@ -24,6 +24,14 @@ export const ALERT_CARD_META = {
   ui: { resourceUri: ALERT_CARD_RESOURCE_URI },
 } as const;
 
+/**
+ * Appended to a card tool result as a SECOND text item, outside the
+ * untrusted-data wrapper, when a `_card` was attached. Hosts that render the
+ * card otherwise see the model restate every field in a table under it.
+ */
+export const CARD_MODEL_NOTE =
+  "Display note: in clients that support MCP Apps cards, this result is also shown to the user as an interactive card with the fields above. If the card is shown, do not restate its fields or put them in a table. Reply with a short summary of what needs attention and anything the card does not make obvious. If the user asks for the details, give them.";
+
 /** Mirror of AlertCard in ui/alert-card.ts — keep in sync. */
 export interface AlertCard {
   alertUid: string;

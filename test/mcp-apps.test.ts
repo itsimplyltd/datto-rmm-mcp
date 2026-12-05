@@ -13,6 +13,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import worker, { type Env } from "../src/worker.js";
 import {
+  CARD_MODEL_NOTE,
   applyBrandInjection,
   buildAlertCard,
   alertDeviceUid,
@@ -226,6 +227,43 @@ describe("MCP Apps alert card", () => {
         createdAt: new Date(1752742800000).toISOString(),
         canResolve: true,
       });
+    });
+
+    async function callAlert(): Promise<{ content?: { type?: string; text?: string }[] }> {
+      const res = await mcp(
+        {
+          jsonrpc: "2.0",
+          id: 8,
+          method: "tools/call",
+          params: { name: "datto_get_alert", arguments: { alertUid: openAlert.alertUid } },
+        },
+        { DATTO_API_KEY: "key", DATTO_API_SECRET: "secret" }
+      );
+      const body = (await res.json()) as {
+        result?: { content?: { type?: string; text?: string }[] };
+      };
+      return body.result ?? {};
+    }
+
+    it("appends the display note as a second, unwrapped text item when a card is attached", async () => {
+      mockAlertsGet.mockResolvedValue(openAlert);
+      mockDevicesGet.mockReset();
+      mockDevicesGet.mockResolvedValue(null);
+      const result = await callAlert();
+      expect(result.content).toHaveLength(2);
+      const first = result.content?.[0]?.text ?? "";
+      const match = /^<datto-data>\n([\s\S]*)\n<\/datto-data>\n\n/.exec(first);
+      expect(match).not.toBeNull();
+      expect(JSON.parse(match?.[1] ?? "{}")._card).toBeDefined();
+      expect(first).not.toContain(CARD_MODEL_NOTE);
+      expect(result.content?.[1]).toEqual({ type: "text", text: CARD_MODEL_NOTE });
+    });
+
+    it("adds no note when no card is built", async () => {
+      mockAlertsGet.mockResolvedValue({ ...openAlert, alertUid: undefined });
+      const result = await callAlert();
+      expect(result.content).toHaveLength(1);
+      expect(result.content?.[0]?.text).not.toContain(CARD_MODEL_NOTE);
     });
 
     async function cardFor(): Promise<Record<string, unknown>> {
