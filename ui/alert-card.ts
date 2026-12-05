@@ -46,6 +46,8 @@ interface AlertCard {
   category?: string;
   createdAt?: string;
   resolvedBy?: string;
+  ticket?: string;
+  details?: Array<{ label: string; value: string }>;
   canResolve: boolean;
 }
 
@@ -121,8 +123,24 @@ function render(a: AlertCard): void {
     messageSection = el(
       "div",
       "message",
-      el("div", "message__h", "Message"),
+      el("div", "message__h", "Diagnostics"),
       el("div", "message__body", a.message),
+    );
+  }
+
+  let detailsSection: HTMLElement | null = null;
+  if (a.details && a.details.length > 0) {
+    detailsSection = el(
+      "div",
+      "message",
+      el("div", "message__h", "Monitor values"),
+      el(
+        "div",
+        "details",
+        ...a.details.map((d) =>
+          el("div", "detail", el("div", "field__label", d.label), el("div", "detail__value", d.value)),
+        ),
+      ),
     );
   }
 
@@ -165,8 +183,10 @@ function render(a: AlertCard): void {
       field("Category", a.category),
       field("Created", a.createdAt && fmtDate(a.createdAt)),
       field("Resolved by", a.resolvedBy),
+      field("Ticket", a.ticket),
     ),
     messageSection,
+    detailsSection,
     actions,
   );
 

@@ -36,6 +36,10 @@ export interface AlertCard {
   category?: string;
   createdAt?: string;
   resolvedBy?: string;
+  /** Datto ticket number, when the alert raised one. */
+  ticket?: string;
+  /** Monitor sample values from alertContext.samples (label → value). */
+  details?: Array<{ label: string; value: string }>;
   /** True while the alert is unresolved — drives the "Resolve alert" button. */
   canResolve: boolean;
 }
@@ -87,47 +91,103 @@ export function brandFromEnv(): CardBrand {
 }
 
 const CARD_MESSAGE_MAX_LENGTH = 500;
+const CARD_DETAIL_MAX = 8;
+const CARD_DETAIL_VALUE_MAX_LENGTH = 200;
 
 /**
- * Normalize an SDK Alert into the flat, label-resolved payload the ui://
- * alert card renders from. Datto priorities are already human-readable
- * strings; the alert type is resolved from the context `@class` via the
- * SDK's ALERT_CONTEXT_TYPES mapping when no explicit type is present.
+ * Fields the live Datto RMM v2 API returns on an alert that the SDK's Alert
+ * type does not declare (the SDK type is a guessed spec). The real payload
+ * puts device and site under alertSourceInfo, the text in `diagnostics`, the
+ * creation time in `timestamp`, and resolution in `resolved`/`resolvedOn`.
+ * The SDK's names stay as fallbacks.
+ */
+interface LiveAlertFields {
+  alertSourceInfo?: { deviceName?: unknown; siteName?: unknown } | null;
+  diagnostics?: unknown;
+  timestamp?: unknown;
+  resolved?: unknown;
+  resolvedOn?: unknown;
+  ticketNumber?: unknown;
+}
+
+function nonEmpty(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed === "" ? undefined : trimmed;
+}
+
+function toIso(value: unknown): string | undefined {
+  if (typeof value !== "number") return undefined;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}
+
+/** Scalar monitor samples from alertContext.samples, capped in count and length. */
+function sampleDetails(context: unknown): AlertCard["details"] {
+  const samples = (context as { samples?: unknown } | null | undefined)?.samples;
+  if (!samples || typeof samples !== "object" || Array.isArray(samples)) return undefined;
+  const details: Array<{ label: string; value: string }> = [];
+  for (const [label, raw] of Object.entries(samples as Record<string, unknown>)) {
+    if (details.length >= CARD_DETAIL_MAX) break;
+    if (typeof raw !== "string" && typeof raw !== "number" && typeof raw !== "boolean") continue;
+    const value = String(raw).trim();
+    if (value === "") continue;
+    details.push({ label, value: value.slice(0, CARD_DETAIL_VALUE_MAX_LENGTH) });
+  }
+  return details.length > 0 ? details : undefined;
+}
+
+/**
+ * Normalize an alert into the flat, label-resolved payload the ui:// alert
+ * card renders from. Reads the live API's field names first, then the SDK's.
+ * The alert type is resolved from the context `@class` via the SDK's
+ * ALERT_CONTEXT_TYPES mapping when no explicit type is present.
  */
 export function buildAlertCard(alert: Partial<Alert> | null | undefined): AlertCard | null {
   if (!alert || typeof alert.alertUid !== "string" || alert.alertUid === "") {
     return null;
   }
+  const live = alert as Partial<Alert> & LiveAlertFields;
 
   const contextClass = alert.alertContext?.["@class"];
   const contextLabel =
     typeof contextClass === "string" ? ALERT_CONTEXT_TYPES[contextClass] : undefined;
 
+  const resolved =
+    live.resolved === true ||
+    alert.status === "resolved" ||
+    (live.resolvedOn != null && live.resolvedOn !== "") ||
+    alert.resolvedAt != null;
+
   const card: AlertCard = {
     alertUid: alert.alertUid,
     title: alert.alertType ?? contextLabel ?? alert.alertCategory ?? "Alert",
-    canResolve: alert.status !== "resolved" && alert.resolvedAt == null,
+    canResolve: !resolved,
   };
 
-  if (typeof alert.message === "string" && alert.message) {
-    card.message = alert.message.slice(0, CARD_MESSAGE_MAX_LENGTH);
-  }
+  const message = nonEmpty(live.diagnostics) ?? nonEmpty(alert.message);
+  if (message) card.message = message.slice(0, CARD_MESSAGE_MAX_LENGTH);
   if (typeof alert.priority === "string") card.priority = alert.priority;
-  if (typeof alert.status === "string" && alert.status) {
+  if (typeof live.resolved === "boolean") {
+    card.status = live.resolved ? "Resolved" : "Open";
+  } else if (typeof alert.status === "string" && alert.status) {
     card.status = alert.status.charAt(0).toUpperCase() + alert.status.slice(1);
   }
-  if (typeof alert.hostname === "string" && alert.hostname) card.device = alert.hostname;
-  if (typeof alert.siteName === "string" && alert.siteName) card.site = alert.siteName;
-  if (typeof alert.alertCategory === "string" && alert.alertCategory) {
-    card.category = alert.alertCategory;
-  }
-  if (typeof alert.createdAt === "number") {
-    const created = new Date(alert.createdAt);
-    if (!Number.isNaN(created.getTime())) card.createdAt = created.toISOString();
-  }
-  if (typeof alert.resolvedBy === "string" && alert.resolvedBy) {
-    card.resolvedBy = alert.resolvedBy;
-  }
+  const device = nonEmpty(live.alertSourceInfo?.deviceName) ?? nonEmpty(alert.hostname);
+  if (device) card.device = device;
+  const site = nonEmpty(live.alertSourceInfo?.siteName) ?? nonEmpty(alert.siteName);
+  if (site) card.site = site;
+  const category = nonEmpty(alert.alertCategory);
+  if (category) card.category = category;
+  const createdAt = toIso(live.timestamp) ?? toIso(alert.createdAt);
+  if (createdAt) card.createdAt = createdAt;
+  const resolvedBy = nonEmpty(alert.resolvedBy);
+  if (resolvedBy) card.resolvedBy = resolvedBy;
+  const ticket =
+    typeof live.ticketNumber === "number" ? String(live.ticketNumber) : nonEmpty(live.ticketNumber);
+  if (ticket) card.ticket = ticket;
+  const details = sampleDetails(alert.alertContext);
+  if (details) card.details = details;
 
   return card;
 }
