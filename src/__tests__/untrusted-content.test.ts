@@ -37,6 +37,7 @@ describe("UNTRUSTED_CONTENT_TOOLS", () => {
       "datto_find_device_by_mac",
       "datto_list_activity_logs",
       "datto_get_esxi_host_audit",
+      "datto_list_device_jobs",
     ]) {
       expect(UNTRUSTED_CONTENT_TOOLS.has(name)).toBe(true);
     }

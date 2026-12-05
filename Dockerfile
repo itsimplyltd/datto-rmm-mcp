@@ -78,6 +78,8 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 ENV NODE_ENV=production
 ENV MCP_TRANSPORT=http
 ENV MCP_HTTP_PORT=8080
+# All interfaces inside the container. Startup still fails closed unless
+# CONDUIT_S2S_SECRET is a real secret.
 ENV MCP_HTTP_HOST=0.0.0.0
 # Default to env mode for backward compatibility; set to 'gateway' for hosted deployment
 ENV AUTH_MODE=env
