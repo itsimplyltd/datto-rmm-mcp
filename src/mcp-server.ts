@@ -33,9 +33,9 @@ import {
   applyBrandInjection,
   brandFromEnv,
   buildAlertCard,
-  CARD_MODEL_NOTE,
+  cardModelNote,
+  safeRmmDeviceLink,
   alertDeviceUid,
-  safeRmmWebUrl,
 } from "./alert-card.js";
 import { ALERT_CARD_HTML } from "./generated/alert-card-html.js";
 import { getDevicePatches, getSitePatches, type InstallStatus } from "./patches.js";
@@ -995,6 +995,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
     // Set when a card tool attached a `_card`; the model note is appended
     // AFTER marker wrapping so it never sits inside the untrusted block.
     let cardAttached = false;
+    let cardLink: string | undefined;
     const result = await (async (): Promise<ToolResultLike> => {
       try {
       switch (name) {
@@ -1167,9 +1168,9 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           // MCP Apps: attach the normalized payload the ui:// alert card
           // renders from. Best-effort — a null card just means no UI surface.
           const card = buildAlertCard(alert);
-          // Link the card to the alert's device page (alerts have no web page
-          // of their own). Best-effort and time-boxed: any failure just means
-          // the card shows no link.
+          // Find the alert's device page (alerts have no web page of their own)
+          // for the model note's link. Best-effort and time-boxed: any failure
+          // just means no link.
           const deviceUid = card ? alertDeviceUid(alert) : undefined;
           if (card && deviceUid) {
             let timer: ReturnType<typeof setTimeout> | undefined;
@@ -1180,10 +1181,9 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
                   timer = setTimeout(() => resolve(null), 3000);
                 }),
               ]);
-              const deviceUrl = safeRmmWebUrl(
+              cardLink = safeRmmDeviceLink(
                 (device as { portalUrl?: unknown } | null)?.portalUrl
               );
-              if (deviceUrl) card.deviceUrl = deviceUrl;
             } catch {
               // No link — the card is progressive enhancement.
             } finally {
@@ -1517,7 +1517,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
     if (cardAttached && !marked.isError && Array.isArray(marked.content)) {
       return {
         ...marked,
-        content: [...marked.content, { type: "text", text: CARD_MODEL_NOTE }],
+        content: [...marked.content, { type: "text", text: cardModelNote(cardLink) }],
       };
     }
     return marked;
