@@ -48,7 +48,6 @@ interface AlertCard {
   resolvedBy?: string;
   ticket?: string;
   details?: Array<{ label: string; value: string }>;
-  deviceUrl?: string;
   canResolve: boolean;
 }
 
@@ -146,44 +145,6 @@ function render(a: AlertCard): void {
   }
 
   const buttons: HTMLElement[] = [];
-  let linkFallback: HTMLElement | null = null;
-  if (a.deviceUrl) {
-    const url = a.deviceUrl;
-    const link = el("button", "btn btn--link", "Open device in Datto RMM") as HTMLButtonElement;
-    // The card runs in a sandboxed iframe, so the host opens the link.
-    // Hosts open this in their embedded browser, which device-compliance
-    // policies may block, so the address is always shown with a Copy link.
-    const urlEl = el("div", "linkurl", url);
-    link.addEventListener("click", async () => {
-      try {
-        await app.openLink({ url });
-      } catch {
-        // The address below is always visible.
-      }
-    });
-    const copy = el("button", "btn btn--link", "Copy link") as HTMLButtonElement;
-    copy.addEventListener("click", async () => {
-      let label = "Copied";
-      try {
-        await navigator.clipboard.writeText(url);
-      } catch {
-        // Sandbox may block the clipboard: select the text for Ctrl+C.
-        const range = document.createRange();
-        range.selectNodeContents(urlEl);
-        const sel = window.getSelection();
-        sel?.removeAllRanges();
-        sel?.addRange(range);
-        label = "Press Ctrl+C";
-      }
-      copy.textContent = label;
-      setTimeout(() => {
-        copy.textContent = "Copy link";
-      }, 2000);
-    });
-    buttons.push(link, copy);
-    linkFallback = urlEl;
-  }
-
   let actions: HTMLElement | null = null;
   if (a.canResolve) {
     const btn = el("button", "btn", "Resolve alert") as HTMLButtonElement;
@@ -229,7 +190,6 @@ function render(a: AlertCard): void {
     messageSection,
     detailsSection,
     actions,
-    linkFallback,
   );
 
   const root = document.getElementById("root")!;

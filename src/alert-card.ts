@@ -32,6 +32,36 @@ export const ALERT_CARD_META = {
 export const CARD_MODEL_NOTE =
   "Display note: in clients that support MCP Apps cards, this result is also shown to the user as an interactive card with the fields above. If the card is shown, do not restate its fields or put them in a table. Reply with a short summary of what needs attention and anything the card does not make obvious. If the user asks for the details, give them.";
 
+const CARD_LINK_NOTE =
+  " Also give the user the link below as a markdown link in your reply, using the device name from the result as the link text.";
+
+/**
+ * The server-authored note. With a link, the note gains a `Link: <url>` line.
+ * The link must come from safeRmmDeviceLink, which rebuilds it from validated
+ * parts, because this text sits OUTSIDE the untrusted-content wrapper.
+ */
+export function cardModelNote(link?: string): string {
+  return link ? `${CARD_MODEL_NOTE}${CARD_LINK_NOTE}\nLink: ${link}` : CARD_MODEL_NOTE;
+}
+
+const CARD_URL_MAX_LENGTH = 300;
+const RMM_DEVICE_LINK =
+  /^https:\/\/([a-z0-9-]+\.(?:rmm\.datto\.com|centrastage\.net))\/device\/(\d{1,18})$/;
+
+/**
+ * Build the model-visible device link from a Datto RMM device URL. Matches the
+ * raw string (no URL parsing, which silently strips newlines and normalises
+ * slashes) against exactly https://<datto host>/device/<digits>, then
+ * reconstructs it from the captured host and id. Anything else (query,
+ * fragment, extra segments, userinfo, port, encoding, whitespace) gives
+ * undefined and no link.
+ */
+export function safeRmmDeviceLink(raw: unknown): string | undefined {
+  if (typeof raw !== "string" || raw.length > CARD_URL_MAX_LENGTH) return undefined;
+  const m = RMM_DEVICE_LINK.exec(raw);
+  return m ? `https://${m[1]}/device/${m[2]}` : undefined;
+}
+
 /** Mirror of AlertCard in ui/alert-card.ts — keep in sync. */
 export interface AlertCard {
   alertUid: string;
@@ -49,7 +79,6 @@ export interface AlertCard {
   /** Monitor sample values from alertContext.samples (label → value). */
   details?: Array<{ label: string; value: string }>;
   /** Datto RMM web page for the alert's device (alerts have no page of their own). */
-  deviceUrl?: string;
   /** True while the alert is unresolved — drives the "Resolve alert" button. */
   canResolve: boolean;
 }
@@ -202,27 +231,6 @@ export function buildAlertCard(alert: Partial<Alert> | null | undefined): AlertC
   return card;
 }
 
-/** Hosts the Datto RMM web app is served from (per-platform subdomains). */
-const RMM_WEB_HOST = /^[a-z0-9-]+\.(rmm\.datto\.com|centrastage\.net)$/;
-const CARD_URL_MAX_LENGTH = 300;
-
-/**
- * Accept a Datto RMM web URL for the card's "open in Datto RMM" link only if
- * it is https, on a Datto RMM host, and carries no credentials or port.
- * Anything else returns undefined and the card shows no link.
- */
-export function safeRmmWebUrl(raw: unknown): string | undefined {
-  if (typeof raw !== "string" || raw.length > CARD_URL_MAX_LENGTH) return undefined;
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    return undefined;
-  }
-  if (url.protocol !== "https:" || url.username || url.password || url.port) return undefined;
-  if (!RMM_WEB_HOST.test(url.hostname)) return undefined;
-  return url.toString();
-}
 
 /** The device UID an alert relates to: live alertSourceInfo first, then the SDK field. */
 export function alertDeviceUid(alert: unknown): string | undefined {
