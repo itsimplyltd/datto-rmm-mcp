@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "name": "@wyre-ai/node-datto-rmm",
+      "version": "1.1.0",
+      "upstreamRepo": "WYRE-AI/node-datto-rmm",
+      "tag": "v1.1.0",
+      "commit": "5f7dab8a0abed462ad284ba0c1da5629c3459c05",
+      "license": "Apache-2.0",
+      "tarball": "vendor/wyre/wyre-ai-node-datto-rmm-1.1.0.tgz",
+      "integrity": "sha512-Eipbv9uN1wKeIJd8nyLC7RvkU+6vsDNSbD5pMbZxQRbM2hw35pQ9F90mGK82KLuavdVn13L3VPHT4AsRz9tnRg==",
+      "build": {
+        "runUrl": "https://github.com/itsimplyltd/ops/actions/runs/47789991671",
+        "node": "26.13.1",
+        "npm": "11.20.0",
+        "command": "npm ci --ignore-scripts && npm run build && npm pack --ignore-scripts"
+      }
+    }
+  ]
+}

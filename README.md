@@ -4,22 +4,9 @@ MCP server for Datto RMM, enabling Claude to interact with your Datto RMM accoun
 
 ## One-Click Deployment
 
-> [!IMPORTANT]
-> **Before you click:** this server depends on `@wyre-ai/node-datto-rmm`,
-> which is hosted on the **GitHub Packages** npm registry. GitHub Packages has no
-> anonymous access — even though the package is public, every `npm install` needs a
-> token. The cloud builder runs `npm install` for you, so you must give it one, or
-> the build fails with `npm error 401 Unauthorized ... npm.pkg.github.com`.
->
-> 1. Create a GitHub **Personal Access Token** with the `read:packages` scope
->    ([classic token](https://github.com/settings/tokens/new?scopes=read:packages&description=datto-rmm-mcp%20deploy)).
->    Any GitHub account works — you do **not** need to be a member of the
->    `wyre-technology` org to read its public packages.
-> 2. Add it as a build variable when prompted by the deploy flow:
->    - **Cloudflare Workers** → set a build variable named **`NODE_AUTH_TOKEN`** to your PAT
->      (Workers → Settings → Build → Variables and Secrets).
->    - **DigitalOcean App Platform** → set an encrypted env var named **`GITHUB_TOKEN`**
->      with scope **Build Time** to your PAT (the `.do/deploy.template.yaml` already declares it).
+> [!NOTE]
+> The `@wyre-ai/node-datto-rmm` dependency is vendored under `vendor/wyre/`, so builds
+> need no GitHub token or registry access.
 
 [![Deploy to DO](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/WYRE-AI/datto-rmm-mcp/tree/main)
 
@@ -49,20 +36,13 @@ This server is designed to work with the [MCP Gateway](https://github.com/wyre-t
 
 ### Local Development
 
-This server's `@wyre-technology/*` dependencies live on the **GitHub Packages** npm
-registry, which requires a token even for public packages. Authenticate once, then install:
+The `@wyre-ai/node-datto-rmm` dependency is vendored (`vendor/wyre/`), so no token is needed:
 
 ```bash
-# Authenticate npm to GitHub Packages (token needs the read:packages scope)
-export NODE_AUTH_TOKEN=$(gh auth token)   # or a PAT with read:packages
-
 npm install
 npm run build
 npm start
 ```
-
-The repo's `.npmrc` already points the `@wyre-technology` scope at GitHub Packages and
-reads the token from `NODE_AUTH_TOKEN`, so no further config is needed.
 
 ## Configuration
 
@@ -148,14 +128,10 @@ The image is public and pulls anonymously, so this path needs no GitHub token at
 
 ### Build from source
 
-The build installs `@wyre-ai/node-datto-rmm` from GitHub Packages, which
-requires a token even though the package is public (see
-[One-Click Deployment](#one-click-deployment)). The `Dockerfile` takes it as the
-`GITHUB_TOKEN` build arg — omit it and the build fails at `npm ci` with
-`npm error 401 Unauthorized ... npm.pkg.github.com`:
+The build installs the vendored `@wyre-ai/node-datto-rmm` tarball from `vendor/wyre/`, so no token or build arg is needed:
 
 ```bash
-docker build --build-arg GITHUB_TOKEN=$(gh auth token) -t datto-rmm-mcp .
+docker build -t datto-rmm-mcp .
 
 docker run -p 8080:8080 \
   -e DATTO_API_KEY=xxx \

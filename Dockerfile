@@ -6,26 +6,17 @@ FROM node:26.12.1-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64
 ARG VERSION="unknown"
 ARG COMMIT_SHA="unknown"
 ARG BUILD_DATE="unknown"
-ARG GITHUB_TOKEN
 
 # Set working directory
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
+# Copy package files and the vendored @wyre-* tarballs (npm ci resolves them
+# from file:vendor/wyre/, so no registry or token is involved)
+COPY package*.json .npmrc ./
+COPY vendor ./vendor
 
-# Install dependencies with GitHub Packages auth. A temporary .npmrc carries the
-# token (passed via the GITHUB_TOKEN build arg) so npm can read the private
-# @wyre-technology/* package, then it is removed so the token is never baked
-# into the image. This ARG-based approach works with one-click build platforms
-# (DigitalOcean App Platform) that inject build-time env vars but do not support
-# BuildKit `--mount=type=secret`.
-RUN echo "@wyre-ai:registry=https://npm.pkg.github.com" > .npmrc && \
-    echo "@wyre-technology:registry=https://npm.pkg.github.com" >> .npmrc && \
-    echo "//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}" >> .npmrc && \
-    npm ci --ignore-scripts && \
-    npm audit signatures && \
-    rm -f .npmrc
+# Install dependencies
+RUN npm ci --ignore-scripts && \n    npm audit signatures --@wyre-ai:registry=https://registry.npmjs.org/
 
 # Copy source code
 COPY . .
@@ -33,13 +24,8 @@ COPY . .
 # Build the application
 RUN npm run build
 
-# Prune dev dependencies in builder stage (re-write the temporary .npmrc so npm
-# can re-resolve registry metadata if needed, then remove it again)
-RUN echo "@wyre-ai:registry=https://npm.pkg.github.com" > .npmrc && \
-    echo "@wyre-technology:registry=https://npm.pkg.github.com" >> .npmrc && \
-    echo "//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}" >> .npmrc && \
-    npm prune --omit=dev && \
-    rm -f .npmrc
+# Prune dev dependencies in builder stage
+RUN npm prune --omit=dev
 
 # Production stage
 FROM node:26.12.1-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797 AS production
