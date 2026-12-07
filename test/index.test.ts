@@ -177,7 +177,7 @@ describe('Datto RMM MCP Server', () => {
     describe('datto_list_devices', () => {
       it('should list all devices when no siteUid provided', async () => {
         const mockDevices = [
-          { uid: 'device-1', hostname: 'workstation-01' },
+          { uid: 'aaaaaaaa-0001-1496-3e70-000000000001', hostname: 'workstation-01' },
           { uid: 'device-2', hostname: 'server-01' },
         ];
 
@@ -191,24 +191,24 @@ describe('Datto RMM MCP Server', () => {
         }
 
         expect(items).toHaveLength(2);
-        expect(items[0]).toEqual({ uid: 'device-1', hostname: 'workstation-01' });
+        expect(items[0]).toEqual({ uid: 'aaaaaaaa-0001-1496-3e70-000000000001', hostname: 'workstation-01' });
       });
 
       it('should list devices filtered by siteUid when provided', async () => {
         const mockDevices = [
-          { uid: 'device-1', hostname: 'site-workstation-01', siteUid: 'site-123' },
+          { uid: 'aaaaaaaa-0001-1496-3e70-000000000001', hostname: 'site-workstation-01', siteUid: 'bbbbbbbb-0123-4000-8000-000000000123' },
         ];
 
         mockSitesDevicesAll.mockReturnValue(createAsyncGenerator(mockDevices));
 
-        const generator = mockSitesDevicesAll('site-123');
+        const generator = mockSitesDevicesAll('bbbbbbbb-0123-4000-8000-000000000123');
         const items = [];
         for await (const item of generator) {
           items.push(item);
         }
 
         expect(items).toHaveLength(1);
-        expect(items[0].siteUid).toBe('site-123');
+        expect(items[0].siteUid).toBe('bbbbbbbb-0123-4000-8000-000000000123');
       });
 
       it('should respect max parameter for pagination', async () => {
@@ -237,7 +237,7 @@ describe('Datto RMM MCP Server', () => {
         const mockDevice = {
           uid: 'device-123',
           hostname: 'server-01',
-          siteUid: 'site-456',
+          siteUid: 'bbbbbbbb-0456-4000-8000-000000000456',
           deviceType: { category: 'Server' },
           operatingSystem: 'Windows Server 2019',
           online: true,
@@ -274,7 +274,7 @@ describe('Datto RMM MCP Server', () => {
         {
           uid: 'uid-host06',
           hostname: 'APP-HV-HOST06',
-          siteUid: 'site-1',
+          siteUid: 'bbbbbbbb-0001-4000-8000-000000000001',
           siteName: 'Main Office',
           online: true,
           intIpAddress: '10.0.0.6',
@@ -285,7 +285,7 @@ describe('Datto RMM MCP Server', () => {
         {
           uid: 'uid-host060',
           hostname: 'APP-HV-HOST060',
-          siteUid: 'site-2',
+          siteUid: 'bbbbbbbb-0002-4000-8000-000000000002',
           siteName: 'Branch Office',
           online: false,
           intIpAddress: '10.0.1.60',
@@ -338,7 +338,7 @@ describe('Datto RMM MCP Server', () => {
         expect(payload.devices[0]).toEqual({
           uid: 'uid-host06',
           hostname: 'APP-HV-HOST06',
-          siteUid: 'site-1',
+          siteUid: 'bbbbbbbb-0001-4000-8000-000000000001',
           siteName: 'Main Office',
           online: true,
           intIpAddress: '10.0.0.6',
@@ -388,11 +388,11 @@ describe('Datto RMM MCP Server', () => {
 
         const result = await callFindDevice({
           hostname: 'APP-HV-HOST06',
-          siteUid: 'site-1',
+          siteUid: 'bbbbbbbb-0001-4000-8000-000000000001',
         });
 
         expect(mockSitesDevices).toHaveBeenCalledWith(
-          'site-1',
+          'bbbbbbbb-0001-4000-8000-000000000001',
           expect.objectContaining({ hostname: 'app-hv-host06' })
         );
         expect(mockAccountDevices).not.toHaveBeenCalled();
@@ -424,8 +424,8 @@ describe('Datto RMM MCP Server', () => {
     describe('datto_list_alerts', () => {
       it('should list all open alerts when no siteUid provided', async () => {
         const mockAlerts = [
-          { alertUid: 'alert-1', severity: 'critical', message: 'Disk space low' },
-          { alertUid: 'alert-2', severity: 'warning', message: 'CPU high' },
+          { alertUid: 'eeeeeeee-0001-4000-8000-000000000001', severity: 'critical', message: 'Disk space low' },
+          { alertUid: 'eeeeeeee-0002-4000-8000-000000000002', severity: 'warning', message: 'CPU high' },
         ];
 
         mockAccountAlertsOpenAll.mockReturnValue(createAsyncGenerator(mockAlerts));
@@ -442,36 +442,36 @@ describe('Datto RMM MCP Server', () => {
 
       it('should list alerts filtered by siteUid when provided', async () => {
         const mockAlerts = [
-          { alertUid: 'alert-1', siteUid: 'site-123', severity: 'warning' },
+          { alertUid: 'eeeeeeee-0001-4000-8000-000000000001', siteUid: 'bbbbbbbb-0123-4000-8000-000000000123', severity: 'warning' },
         ];
 
         mockSitesAlertsOpenAll.mockReturnValue(createAsyncGenerator(mockAlerts));
 
-        const generator = mockSitesAlertsOpenAll('site-123');
+        const generator = mockSitesAlertsOpenAll('bbbbbbbb-0123-4000-8000-000000000123');
         const items = [];
         for await (const item of generator) {
           items.push(item);
         }
 
         expect(items).toHaveLength(1);
-        expect(mockSitesAlertsOpenAll).toHaveBeenCalledWith('site-123');
+        expect(mockSitesAlertsOpenAll).toHaveBeenCalledWith('bbbbbbbb-0123-4000-8000-000000000123');
       });
     });
 
     describe('datto_resolve_alert', () => {
       it('should resolve an alert successfully', async () => {
-        mockAlertsResolve.mockResolvedValue({ success: true, alertUid: 'alert-123' });
+        mockAlertsResolve.mockResolvedValue({ success: true, alertUid: 'eeeeeeee-0123-4000-8000-000000000123' });
 
-        const result = await mockAlertsResolve('alert-123');
+        const result = await mockAlertsResolve('eeeeeeee-0123-4000-8000-000000000123');
 
         expect(result.success).toBe(true);
-        expect(mockAlertsResolve).toHaveBeenCalledWith('alert-123');
+        expect(mockAlertsResolve).toHaveBeenCalledWith('eeeeeeee-0123-4000-8000-000000000123');
       });
 
       it('should handle alert resolution error', async () => {
         mockAlertsResolve.mockRejectedValue(new Error('Alert already resolved'));
 
-        await expect(mockAlertsResolve('alert-123')).rejects.toThrow('Alert already resolved');
+        await expect(mockAlertsResolve('eeeeeeee-0123-4000-8000-000000000123')).rejects.toThrow('Alert already resolved');
       });
 
       it('should require alertUid parameter', () => {
@@ -491,8 +491,8 @@ describe('Datto RMM MCP Server', () => {
     describe('datto_list_sites', () => {
       it('should list all sites in the account', async () => {
         const mockSites = [
-          { uid: 'site-1', name: 'Main Office', deviceCount: 25 },
-          { uid: 'site-2', name: 'Branch Office', deviceCount: 10 },
+          { uid: 'bbbbbbbb-0001-4000-8000-000000000001', name: 'Main Office', deviceCount: 25 },
+          { uid: 'bbbbbbbb-0002-4000-8000-000000000002', name: 'Branch Office', deviceCount: 10 },
         ];
 
         mockAccountSitesAll.mockReturnValue(createAsyncGenerator(mockSites));
@@ -522,7 +522,7 @@ describe('Datto RMM MCP Server', () => {
     describe('datto_get_site', () => {
       it('should return site details for valid siteUid', async () => {
         const mockSite = {
-          uid: 'site-123',
+          uid: 'bbbbbbbb-0123-4000-8000-000000000123',
           name: 'Corporate HQ',
           address: '123 Main St',
           deviceCount: 50,
@@ -531,7 +531,7 @@ describe('Datto RMM MCP Server', () => {
 
         mockSitesGet.mockResolvedValue(mockSite);
 
-        const result = await mockSitesGet('site-123');
+        const result = await mockSitesGet('bbbbbbbb-0123-4000-8000-000000000123');
 
         expect(result).toEqual(mockSite);
         expect(result.name).toBe('Corporate HQ');
@@ -547,34 +547,34 @@ describe('Datto RMM MCP Server', () => {
     describe('datto_run_quickjob', () => {
       it('should run a quick job on a device', async () => {
         const mockJobResult = {
-          jobUid: 'job-123',
+          jobUid: 'cccccccc-0123-4000-8000-000000000123',
           status: 'queued',
-          deviceUid: 'device-456',
+          deviceUid: 'aaaaaaaa-0456-1496-3e70-000000000456',
         };
 
         mockDevicesCreateQuickJob.mockResolvedValue(mockJobResult);
 
-        const result = await mockDevicesCreateQuickJob('device-456', {
+        const result = await mockDevicesCreateQuickJob('aaaaaaaa-0456-1496-3e70-000000000456', {
           jobName: 'Restart Service',
-          componentUid: 'component-789',
+          componentUid: 'dddddddd-0789-4000-8000-000000000789',
         });
 
-        expect(result.jobUid).toBe('job-123');
+        expect(result.jobUid).toBe('cccccccc-0123-4000-8000-000000000123');
         expect(result.status).toBe('queued');
       });
 
       it('should pass variables to the job', async () => {
         const jobRequest = {
           jobName: 'Run Script',
-          componentUid: 'component-789',
+          componentUid: 'dddddddd-0789-4000-8000-000000000789',
           variables: { param1: 'value1', param2: 'value2' },
         };
 
-        mockDevicesCreateQuickJob.mockResolvedValue({ jobUid: 'job-124', status: 'queued' });
+        mockDevicesCreateQuickJob.mockResolvedValue({ jobUid: 'cccccccc-0124-4000-8000-000000000124', status: 'queued' });
 
-        await mockDevicesCreateQuickJob('device-456', jobRequest);
+        await mockDevicesCreateQuickJob('aaaaaaaa-0456-1496-3e70-000000000456', jobRequest);
 
-        expect(mockDevicesCreateQuickJob).toHaveBeenCalledWith('device-456', jobRequest);
+        expect(mockDevicesCreateQuickJob).toHaveBeenCalledWith('aaaaaaaa-0456-1496-3e70-000000000456', jobRequest);
       });
 
       it('should require deviceUid, jobName, and componentUid', () => {
@@ -599,9 +599,9 @@ describe('Datto RMM MCP Server', () => {
         mockDevicesCreateQuickJob.mockRejectedValue(new Error('Component not found'));
 
         await expect(
-          mockDevicesCreateQuickJob('device-456', {
+          mockDevicesCreateQuickJob('aaaaaaaa-0456-1496-3e70-000000000456', {
             jobName: 'Test',
-            componentUid: 'invalid-component',
+            componentUid: 'dddddddd-0bad-4000-8000-000000000bad',
           })
         ).rejects.toThrow('Component not found');
       });

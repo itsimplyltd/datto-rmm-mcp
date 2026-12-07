@@ -73,7 +73,7 @@ it("reuses the cached token for repeated calls with the same credentials", async
   });
   vi.stubGlobal("fetch", fetchMock);
 
-  await getDevicePatches(creds, "device-1");
+  await getDevicePatches(creds, "aaaaaaaa-0001-1496-3e70-000000000001");
   await getDevicePatches(creds, "device-2");
 
   expect(tokenFetchCount).toBe(1);
@@ -122,10 +122,10 @@ it("does not include the raw OAuth error response body in the thrown error", asy
     vi.fn(async () => new Response(sensitiveBody, { status: 400, statusText: "Bad Request" }))
   );
 
-  await expect(getDevicePatches(creds, "device-1")).rejects.toThrow(
+  await expect(getDevicePatches(creds, "aaaaaaaa-0001-1496-3e70-000000000001")).rejects.toThrow(
     "Failed to acquire Datto RMM token: 400 Bad Request"
   );
-  await expect(getDevicePatches(creds, "device-1")).rejects.not.toThrow(
+  await expect(getDevicePatches(creds, "aaaaaaaa-0001-1496-3e70-000000000001")).rejects.not.toThrow(
     new RegExp(sensitiveBody.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
   );
 });

@@ -65,9 +65,9 @@ function jsonResponse(body: unknown): Response {
 }
 
 const DEVICE = {
-  uid: "device-1",
+  uid: "aaaaaaaa-0001-1496-3e70-000000000001",
   id: 1,
-  siteUid: "site-1",
+  siteUid: "bbbbbbbb-0001-4000-8000-000000000001",
   siteName: "Site A",
   hostname: "APP-HV-HOST06",
   deviceType: { category: "Server" },
@@ -111,7 +111,7 @@ describe("datto_find_device_by_mac", () => {
     };
 
     expect(body.result?.isError).toBe(true);
-    expect(body.result?.content?.[0]?.text).toMatch(/Invalid MAC address/);
+    expect(body.result?.content?.[0]?.text).toMatch(/invalid macAddress/i);
   });
 
   it("rejects non-hex characters", async () => {
@@ -123,7 +123,7 @@ describe("datto_find_device_by_mac", () => {
     };
 
     expect(body.result?.isError).toBe(true);
-    expect(body.result?.content?.[0]?.text).toMatch(/Invalid MAC address/);
+    expect(body.result?.content?.[0]?.text).toMatch(/invalid macAddress/i);
   });
 
   it("returns a lightweight summary including extIpAddress, matching datto_find_device's fields", async () => {
@@ -144,9 +144,9 @@ describe("datto_find_device_by_mac", () => {
     const parsed = JSON.parse(inner);
 
     expect(parsed.devices[0]).toMatchObject({
-      uid: "device-1",
+      uid: "aaaaaaaa-0001-1496-3e70-000000000001",
       hostname: "APP-HV-HOST06",
-      siteUid: "site-1",
+      siteUid: "bbbbbbbb-0001-4000-8000-000000000001",
       siteName: "Site A",
       online: true,
       operatingSystem: "Windows Server 2022",

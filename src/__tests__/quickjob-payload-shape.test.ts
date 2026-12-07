@@ -89,12 +89,12 @@ describe("datto_run_quickjob payload shape", () => {
     let capturedBody: unknown;
     stubFetch((url, init) => {
       if (
-        url === `${DATTO_HOST}/api/v2/device/device-456/quickjob` &&
+        url === `${DATTO_HOST}/api/v2/device/aaaaaaaa-0456-1496-3e70-000000000456/quickjob` &&
         init?.method === "PUT"
       ) {
         capturedBody = JSON.parse(String(init.body));
         return jsonResponse({
-          uid: "job-123",
+          uid: "cccccccc-0123-4000-8000-000000000123",
           name: "Restart Service",
           status: "queued",
         });
@@ -103,21 +103,21 @@ describe("datto_run_quickjob payload shape", () => {
     });
 
     const res = await call("datto_run_quickjob", {
-      deviceUid: "device-456",
+      deviceUid: "aaaaaaaa-0456-1496-3e70-000000000456",
       jobName: "Restart Service",
-      componentUid: "component-789",
+      componentUid: "dddddddd-0789-4000-8000-000000000789",
       variables: { param1: "value1", param2: "value2" },
     });
 
     expect(res.status).toBe(200);
     const text = await resultText(res);
-    expect(JSON.parse(text).uid).toBe("job-123");
+    expect(JSON.parse(text).uid).toBe("cccccccc-0123-4000-8000-000000000123");
 
     // The regression: the API needs the nested shape, never the flat one.
     expect(capturedBody).toEqual({
       jobName: "Restart Service",
       jobComponent: {
-        componentUid: "component-789",
+        componentUid: "dddddddd-0789-4000-8000-000000000789",
         variables: [
           { name: "param1", value: "value1" },
           { name: "param2", value: "value2" },
@@ -132,7 +132,7 @@ describe("datto_run_quickjob payload shape", () => {
     let capturedBody: unknown;
     stubFetch((url, init) => {
       if (
-        url === `${DATTO_HOST}/api/v2/device/device-456/quickjob` &&
+        url === `${DATTO_HOST}/api/v2/device/aaaaaaaa-0456-1496-3e70-000000000456/quickjob` &&
         init?.method === "PUT"
       ) {
         capturedBody = JSON.parse(String(init.body));
@@ -142,14 +142,14 @@ describe("datto_run_quickjob payload shape", () => {
     });
 
     await call("datto_run_quickjob", {
-      deviceUid: "device-456",
+      deviceUid: "aaaaaaaa-0456-1496-3e70-000000000456",
       jobName: "No Vars Job",
-      componentUid: "component-000",
+      componentUid: "dddddddd-0000-4000-8000-000000000000",
     });
 
     expect(capturedBody).toEqual({
       jobName: "No Vars Job",
-      jobComponent: { componentUid: "component-000", variables: [] },
+      jobComponent: { componentUid: "dddddddd-0000-4000-8000-000000000000", variables: [] },
     });
   });
 });

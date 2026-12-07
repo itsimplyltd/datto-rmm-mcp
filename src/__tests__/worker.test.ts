@@ -98,7 +98,7 @@ describe("Cloudflare Worker entrypoint", () => {
       jsonrpc: "2.0",
       id: 3,
       method: "tools/call",
-      params: { name: "datto_get_device", arguments: { deviceUid: "x" } },
+      params: { name: "datto_get_device", arguments: { deviceUid: "aaaaaaaa-0001-1496-3e70-000000000001" } },
     });
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
@@ -114,7 +114,7 @@ describe("Cloudflare Worker entrypoint", () => {
         jsonrpc: "2.0",
         id: 4,
         method: "tools/call",
-        params: { name: "datto_get_device", arguments: { deviceUid: "x" } },
+        params: { name: "datto_get_device", arguments: { deviceUid: "aaaaaaaa-0001-1496-3e70-000000000001" } },
       },
       { AUTH_MODE: "gateway" }
     );

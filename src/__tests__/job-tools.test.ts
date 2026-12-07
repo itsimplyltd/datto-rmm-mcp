@@ -85,43 +85,43 @@ function jsonResponse(body: unknown): Response {
 describe("job read tools", () => {
   it("datto_get_job returns job status/details", async () => {
     stubFetch((url) => {
-      if (url === `${DATTO_HOST}/api/v2/job/job-123`) {
+      if (url === `${DATTO_HOST}/api/v2/job/cccccccc-0123-4000-8000-000000000123`) {
         return jsonResponse({
-          job: { uid: "job-123", name: "Restart Service", status: "completed" },
+          job: { uid: "cccccccc-0123-4000-8000-000000000123", name: "Restart Service", status: "completed" },
         });
       }
       return undefined;
     });
 
-    const res = await call("datto_get_job", { jobUid: "job-123" });
+    const res = await call("datto_get_job", { jobUid: "cccccccc-0123-4000-8000-000000000123" });
     const job = JSON.parse(await resultText(res));
-    expect(job.uid).toBe("job-123");
+    expect(job.uid).toBe("cccccccc-0123-4000-8000-000000000123");
     expect(job.status).toBe("completed");
   });
 
   it("datto_get_job_components returns the job's components", async () => {
     stubFetch((url) => {
-      if (url === `${DATTO_HOST}/api/v2/job/job-123/components`) {
+      if (url === `${DATTO_HOST}/api/v2/job/cccccccc-0123-4000-8000-000000000123/components`) {
         return jsonResponse({
-          components: [{ uid: "component-789", name: "Restart Service" }],
+          components: [{ uid: "dddddddd-0789-4000-8000-000000000789", name: "Restart Service" }],
         });
       }
       return undefined;
     });
 
-    const res = await call("datto_get_job_components", { jobUid: "job-123" });
+    const res = await call("datto_get_job_components", { jobUid: "cccccccc-0123-4000-8000-000000000123" });
     const components = JSON.parse(await resultText(res));
     expect(components).toHaveLength(1);
-    expect(components[0].uid).toBe("component-789");
+    expect(components[0].uid).toBe("dddddddd-0789-4000-8000-000000000789");
   });
 
   it("datto_get_job_results returns the per-device result", async () => {
     stubFetch((url) => {
-      if (url === `${DATTO_HOST}/api/v2/job/job-123/results/device-456`) {
+      if (url === `${DATTO_HOST}/api/v2/job/cccccccc-0123-4000-8000-000000000123/results/aaaaaaaa-0456-1496-3e70-000000000456`) {
         return jsonResponse({
           result: {
-            jobUid: "job-123",
-            deviceUid: "device-456",
+            jobUid: "cccccccc-0123-4000-8000-000000000123",
+            deviceUid: "aaaaaaaa-0456-1496-3e70-000000000456",
             status: "completed",
             exitCode: 0,
           },
@@ -131,8 +131,8 @@ describe("job read tools", () => {
     });
 
     const res = await call("datto_get_job_results", {
-      jobUid: "job-123",
-      deviceUid: "device-456",
+      jobUid: "cccccccc-0123-4000-8000-000000000123",
+      deviceUid: "aaaaaaaa-0456-1496-3e70-000000000456",
     });
     const result = JSON.parse(await resultText(res));
     expect(result.status).toBe("completed");
@@ -142,7 +142,7 @@ describe("job read tools", () => {
   it("datto_get_job_stdout returns captured stdout", async () => {
     stubFetch((url) => {
       if (
-        url === `${DATTO_HOST}/api/v2/job/job-123/results/device-456/stdout`
+        url === `${DATTO_HOST}/api/v2/job/cccccccc-0123-4000-8000-000000000123/results/aaaaaaaa-0456-1496-3e70-000000000456/stdout`
       ) {
         return jsonResponse({ stdout: "Service restarted OK\n" });
       }
@@ -150,8 +150,8 @@ describe("job read tools", () => {
     });
 
     const res = await call("datto_get_job_stdout", {
-      jobUid: "job-123",
-      deviceUid: "device-456",
+      jobUid: "cccccccc-0123-4000-8000-000000000123",
+      deviceUid: "aaaaaaaa-0456-1496-3e70-000000000456",
     });
     // Untrusted-content wrapping (see untrusted-content.ts): stdout is raw
     // endpoint output, so the tool result wraps it in a <datto-data>
@@ -165,7 +165,7 @@ describe("job read tools", () => {
   it("datto_get_job_stderr returns captured stderr", async () => {
     stubFetch((url) => {
       if (
-        url === `${DATTO_HOST}/api/v2/job/job-123/results/device-456/stderr`
+        url === `${DATTO_HOST}/api/v2/job/cccccccc-0123-4000-8000-000000000123/results/aaaaaaaa-0456-1496-3e70-000000000456/stderr`
       ) {
         return jsonResponse({ stderr: "" });
       }
@@ -173,8 +173,8 @@ describe("job read tools", () => {
     });
 
     const res = await call("datto_get_job_stderr", {
-      jobUid: "job-123",
-      deviceUid: "device-456",
+      jobUid: "cccccccc-0123-4000-8000-000000000123",
+      deviceUid: "aaaaaaaa-0456-1496-3e70-000000000456",
     });
     // Untrusted-content wrapping (see untrusted-content.ts): stderr is raw
     // endpoint output, so the tool result wraps it in a <datto-data>
