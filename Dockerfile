@@ -16,7 +16,8 @@ COPY package*.json .npmrc ./
 COPY vendor ./vendor
 
 # Install dependencies
-RUN npm ci --ignore-scripts && \n    npm audit signatures --@wyre-ai:registry=https://registry.npmjs.org/
+RUN npm ci --ignore-scripts && \
+    npm audit signatures --@wyre-ai:registry=https://registry.npmjs.org/
 
 # Copy source code
 COPY . .
