@@ -74,13 +74,13 @@ describe("datto_get_site_patches", () => {
       return undefined;
     });
 
-    const res = await call("datto_get_site_patches", { siteUid: "site-123" });
+    const res = await call("datto_get_site_patches", { siteUid: "bbbbbbbb-0123-4000-8000-000000000123" });
     const body = (await res.json()) as {
       result?: { content?: { text?: string }[]; isError?: boolean };
     };
 
     expect(body.result?.isError).toBeFalsy();
-    expect(capturedUrl).toBe(`${DATTO_HOST}/api/v2/site/site-123/patches?page=0&max=250`);
+    expect(capturedUrl).toBe(`${DATTO_HOST}/api/v2/site/bbbbbbbb-0123-4000-8000-000000000123/patches?page=0&max=250`);
     expect(capturedUrl).not.toContain("/v2/sites/");
   });
 
@@ -89,12 +89,12 @@ describe("datto_get_site_patches", () => {
     // to document the regression this test guards against.
     stubFetch((url) => {
       if (url.includes("/v2/sites/")) {
-        return new Response("No static resource v2/sites/site-123/patches.", {
+        return new Response("No static resource v2/sites/bbbbbbbb-0123-4000-8000-000000000123/patches.", {
           status: 404,
           statusText: "Not Found",
         });
       }
-      if (url.includes("/v2/site/site-123/patches")) {
+      if (url.includes("/v2/site/bbbbbbbb-0123-4000-8000-000000000123/patches")) {
         return jsonResponse({
           pageDetails: { count: 0, totalCount: 0, prevPageUrl: null, nextPageUrl: null },
           patches: [],
@@ -103,7 +103,7 @@ describe("datto_get_site_patches", () => {
       return undefined;
     });
 
-    const res = await call("datto_get_site_patches", { siteUid: "site-123" });
+    const res = await call("datto_get_site_patches", { siteUid: "bbbbbbbb-0123-4000-8000-000000000123" });
     const body = (await res.json()) as {
       result?: { content?: { text?: string }[]; isError?: boolean };
     };
@@ -136,7 +136,7 @@ describe("patch paging", () => {
           totalCount: 372,
           prevPageUrl: null,
           nextPageUrl:
-            page === 0 ? "https://evil.example.com/api/v2/site/site-123/patches?max=250&page=1" : null,
+            page === 0 ? "https://evil.example.com/api/v2/site/bbbbbbbb-0123-4000-8000-000000000123/patches?max=250&page=1" : null,
         },
         patches: Array.from({ length: rows }, (_, i) => patchRow(page * 250 + i)),
       });
@@ -152,7 +152,7 @@ describe("patch paging", () => {
   it("follows every page and reports totalCount, without fetching nextPageUrl's host", async () => {
     const seen: string[] = [];
     stubTwoPages(seen);
-    const res = await call("datto_get_site_patches", { siteUid: "site-123" });
+    const res = await call("datto_get_site_patches", { siteUid: "bbbbbbbb-0123-4000-8000-000000000123" });
     const out = await resultJson(res);
     expect(out.totalCount).toBe(372);
     expect(out.returned).toBe(372);
@@ -164,7 +164,7 @@ describe("patch paging", () => {
 
   it("marks the answer truncated when max cuts it short", async () => {
     stubTwoPages([]);
-    const res = await call("datto_get_site_patches", { siteUid: "site-123", max: 100 });
+    const res = await call("datto_get_site_patches", { siteUid: "bbbbbbbb-0123-4000-8000-000000000123", max: 100 });
     const out = await resultJson(res);
     expect(out.returned).toBe(100);
     expect(out.totalCount).toBe(372);
@@ -173,11 +173,11 @@ describe("patch paging", () => {
 
   it("omits patch descriptions on the site tool unless asked", async () => {
     stubTwoPages([]);
-    const without = await resultJson(await call("datto_get_site_patches", { siteUid: "site-123", max: 1 }));
+    const without = await resultJson(await call("datto_get_site_patches", { siteUid: "bbbbbbbb-0123-4000-8000-000000000123", max: 1 }));
     expect(without.patches[0].description).toBeUndefined();
     stubTwoPages([]);
     const withDesc = await resultJson(
-      await call("datto_get_site_patches", { siteUid: "site-123", max: 1, includeDescriptions: true })
+      await call("datto_get_site_patches", { siteUid: "bbbbbbbb-0123-4000-8000-000000000123", max: 1, includeDescriptions: true })
     );
     expect(withDesc.patches[0].description).toBe("Long Microsoft boilerplate");
   });
@@ -185,7 +185,7 @@ describe("patch paging", () => {
   it("passes the installStatus filter through", async () => {
     const seen: string[] = [];
     stubTwoPages(seen);
-    await call("datto_get_device_patches", { deviceUid: "dev-1", installStatus: "NOT_APPROVED", max: 1 });
+    await call("datto_get_device_patches", { deviceUid: "aaaaaaaa-0002-1496-3e70-000000000002", installStatus: "NOT_APPROVED", max: 1 });
     expect(seen[0]).toContain("installStatus=NOT_APPROVED");
   });
 });

@@ -74,7 +74,7 @@ function device(i: number, extra: Record<string, unknown> = {}) {
 describe("unknown arguments", () => {
   it("are refused before any API call, naming the accepted ones", async () => {
     const seen = stubFetch(() => undefined);
-    const out = await result(await call("datto_list_activity_logs", { deviceUid: "dev-1" }));
+    const out = await result(await call("datto_list_activity_logs", { deviceUid: "aaaaaaaa-0002-1496-3e70-000000000002" }));
     expect(out.isError).toBe(true);
     expect(out.text).toContain('"deviceUid"');
     expect(out.text).toContain("siteIds");
@@ -132,7 +132,7 @@ describe("datto_list_devices", () => {
 
   it("applies text filters client-side on the site endpoint, which has none", async () => {
     const seen = stubFetch((url) =>
-      url.includes("/v2/site/site-1/devices")
+      url.includes("/v2/site/bbbbbbbb-0001-4000-8000-000000000001/devices")
         ? jsonResponse({
             pageDetails: { totalCount: 2, nextPageUrl: null },
             devices: [device(1), device(2, { deviceType: { category: "Laptop" } })],
@@ -140,7 +140,7 @@ describe("datto_list_devices", () => {
         : undefined
     );
     const out = parseInner(
-      (await result(await call("datto_list_devices", { siteUid: "site-1", deviceType: "laptop" }))).text
+      (await result(await call("datto_list_devices", { siteUid: "bbbbbbbb-0001-4000-8000-000000000001", deviceType: "laptop" }))).text
     );
     expect(seen[0]).not.toContain("deviceType=");
     expect(out.totalCount).toBe(1);

@@ -19,7 +19,7 @@ describe("compactUdf", () => {
     udf.udf42 = "some other note";
     udf.udf7 = ""; // empty string also dropped
 
-    const device = { uid: "device-1", hostname: "HOST-1", udf };
+    const device = { uid: "aaaaaaaa-0001-1496-3e70-000000000001", hostname: "HOST-1", udf };
     const result = compactUdf(device);
 
     expect(Object.keys(result.udf as object)).toEqual(["udf19", "udf42"]);
@@ -31,19 +31,19 @@ describe("compactUdf", () => {
     const udf: Record<string, null> = {};
     for (let i = 1; i <= 300; i++) udf[`udf${i}`] = null;
 
-    const result = compactUdf({ uid: "device-1", udf });
+    const result = compactUdf({ uid: "aaaaaaaa-0001-1496-3e70-000000000001", udf });
     expect(result.udf).toEqual({});
   });
 
   it("passes a device without a `udf` field through unchanged", () => {
-    const device = { uid: "device-1", hostname: "HOST-1" };
+    const device = { uid: "aaaaaaaa-0001-1496-3e70-000000000001", hostname: "HOST-1" };
     const result = compactUdf(device);
     expect(result).toBe(device);
     expect(result).not.toHaveProperty("udf");
   });
 
   it("passes a device through unchanged if `udf` isn't an object", () => {
-    const device = { uid: "device-1", udf: null as unknown };
+    const device = { uid: "aaaaaaaa-0001-1496-3e70-000000000001", udf: null as unknown };
     const result = compactUdf(device);
     expect(result).toBe(device);
   });
@@ -107,9 +107,9 @@ describe("datto_list_devices / datto_get_device integration", () => {
 
   it("datto_get_device strips null UDFs from the device it returns", async () => {
     stubFetch((url) => {
-      if (url.includes("/v2/device/device-1")) {
+      if (url.includes("/v2/device/aaaaaaaa-0001-1496-3e70-000000000001")) {
         return jsonResponse({
-          uid: "device-1",
+          uid: "aaaaaaaa-0001-1496-3e70-000000000001",
           hostname: "HOST-1",
           udf: bigUdf({ udf19: "[Issues: 3] EDR: …" }),
         });
@@ -117,7 +117,7 @@ describe("datto_list_devices / datto_get_device integration", () => {
       return undefined;
     });
 
-    const res = await call("datto_get_device", { deviceUid: "device-1" });
+    const res = await call("datto_get_device", { deviceUid: "aaaaaaaa-0001-1496-3e70-000000000001" });
     const body = (await res.json()) as {
       result?: { content?: { text?: string }[]; isError?: boolean };
     };
@@ -137,7 +137,7 @@ describe("datto_list_devices / datto_get_device integration", () => {
         return jsonResponse({
           pageDetails: { count: 1, nextPageUrl: null },
           devices: [
-            { uid: "device-1", hostname: "HOST-1", udf: bigUdf({ udf42: "note" }) },
+            { uid: "aaaaaaaa-0001-1496-3e70-000000000001", hostname: "HOST-1", udf: bigUdf({ udf42: "note" }) },
           ],
         });
       }

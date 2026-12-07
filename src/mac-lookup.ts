@@ -22,7 +22,7 @@ export function normalizeMacAddress(input: string): string {
   const stripped = input.replace(/[:\-.]/g, "");
   if (!/^[0-9a-fA-F]{12}$/.test(stripped)) {
     throw new Error(
-      `Invalid MAC address "${input}": expected 12 hex characters, optionally separated by ':', '-', or '.' (e.g. aa:bb:cc:dd:ee:ff)`
+      `Invalid macAddress: expected 12 hex characters, optionally separated by ':', '-', or '.' (e.g. aa:bb:cc:dd:ee:ff)`
     );
   }
   return stripped.toUpperCase();
