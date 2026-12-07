@@ -42,7 +42,7 @@
   "homepage": "https://github.com/WYRE-AI/datto-rmm-mcp#readme",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
-    "@wyre-ai/node-datto-rmm": "1.1.0"
+    "@wyre-ai/node-datto-rmm": "file:vendor/wyre/wyre-ai-node-datto-rmm-1.1.0.tgz"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -65,5 +65,8 @@
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
+  },
+  "overrides": {
+    "@wyre-ai/node-datto-rmm": "file:vendor/wyre/wyre-ai-node-datto-rmm-1.1.0.tgz"
   }
 }
