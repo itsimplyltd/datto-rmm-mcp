@@ -59,9 +59,9 @@ const RENDERABLE_TOOLS = ["datto_get_alert", "datto_resolve_alert"];
 
 const openAlert = {
   alertUid: "3f8a1b2c-4d5e-6f70-8192-a3b4c5d6e7f8",
-  deviceUid: "device-1",
+  deviceUid: "aaaaaaaa-0001-1496-3e70-000000000001",
   hostname: "SRV-DC01",
-  siteUid: "site-1",
+  siteUid: "bbbbbbbb-0001-4000-8000-000000000001",
   siteName: "Main Office",
   priority: "Critical",
   status: "open",
@@ -298,7 +298,7 @@ describe("MCP Apps alert card", () => {
       mockDevicesGet.mockResolvedValue({ portalUrl: "https://example.rmm.datto.com/device/123" });
       const result = await callAlert();
       const link = "https://example.rmm.datto.com/device/123";
-      expect(mockDevicesGet).toHaveBeenCalledWith("device-1");
+      expect(mockDevicesGet).toHaveBeenCalledWith("aaaaaaaa-0001-1496-3e70-000000000001");
       expect(result.content).toHaveLength(2);
       expect(result.content?.[0]?.text).toMatch(/^<datto-data>\n[\s\S]*\n<\/datto-data>/);
       expect(result.content?.[0]?.text).not.toContain("Link: ");

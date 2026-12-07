@@ -63,6 +63,7 @@ export function findUnknownArguments(
 import { listActivityLogs } from "./activity-logs.js";
 import { listUsers } from "./users.js";
 import { findDevicesByMacAddress } from "./mac-lookup.js";
+import { assertUid, isUid, redactSecretsInText, validateToolIds } from "./utils/ids.js";
 import { listSiteNetworkInterfaces } from "./network-interfaces.js";
 import { getEsxiHostAudit } from "./esxi-audit.js";
 import {
@@ -973,6 +974,15 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
         isError: true,
       };
     }
+    // Validate every id argument before anything (SDK, fetch, elicitation)
+    // can use it: the client library puts ids into URL paths verbatim.
+    const invalidId = validateToolIds(name, args);
+    if (invalidId) {
+      return {
+        content: [{ type: "text", text: invalidId }],
+        isError: true,
+      };
+    }
     const creds = credentialOverrides ?? getCredentials();
 
     if (!creds) {
@@ -1024,7 +1034,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
                 "The site UID from Datto RMM"
               );
               if (enteredUid) {
-                siteUid = enteredUid;
+                siteUid = assertUid("siteUid", enteredUid);
               }
             }
           }
@@ -1143,7 +1153,7 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
                 "The site UID from Datto RMM"
               );
               if (enteredUid) {
-                siteUid = enteredUid;
+                siteUid = assertUid("siteUid", enteredUid);
               }
             }
           }
@@ -1171,7 +1181,10 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
           // Find the alert's device page (alerts have no web page of their own)
           // for the model note's link. Best-effort and time-boxed: any failure
           // just means no link.
-          const deviceUid = card ? alertDeviceUid(alert) : undefined;
+          const rawDeviceUid = card ? alertDeviceUid(alert) : undefined;
+          // The device uid comes from an API response, not the caller, but
+          // it still becomes a path segment: only follow well-formed ones.
+          const deviceUid = isUid(rawDeviceUid) ? rawDeviceUid : undefined;
           if (card && deviceUid) {
             let timer: ReturnType<typeof setTimeout> | undefined;
             try {
@@ -1512,6 +1525,15 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
         };
       }
     })();
+
+    // Defence in depth: never hand API key material back to the model.
+    if (Array.isArray(result.content)) {
+      for (const block of result.content) {
+        if (block.type === "text" && typeof block.text === "string") {
+          block.text = redactSecretsInText(block.text);
+        }
+      }
+    }
 
     const marked = applyUntrustedContentMarkers(name, result);
     if (cardAttached && !marked.isError && Array.isArray(marked.content)) {

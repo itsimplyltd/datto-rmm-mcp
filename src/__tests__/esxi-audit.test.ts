@@ -66,7 +66,7 @@ describe("datto_get_esxi_host_audit", () => {
         : undefined
     );
 
-    const res = await call("datto_get_esxi_host_audit", { deviceUid: "device-1" });
+    const res = await call("datto_get_esxi_host_audit", { deviceUid: "aaaaaaaa-0001-1496-3e70-000000000001" });
     const body = (await res.json()) as {
       result?: { content?: { text?: string }[]; isError?: boolean };
     };
@@ -87,7 +87,7 @@ describe("datto_get_esxi_host_audit", () => {
         : undefined
     );
 
-    const res = await call("datto_get_esxi_host_audit", { deviceUid: "not-an-esxi-host" });
+    const res = await call("datto_get_esxi_host_audit", { deviceUid: "aaaaaaaa-0099-1496-3e70-000000000099" });
     const body = (await res.json()) as {
       result?: { content?: { text?: string }[]; isError?: boolean };
     };

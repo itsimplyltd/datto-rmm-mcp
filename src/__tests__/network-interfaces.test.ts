@@ -83,8 +83,8 @@ describe("datto_list_site_network_interfaces", () => {
           pageDetails: { count: 1, totalCount: 1, prevPageUrl: null, nextPageUrl: null },
           devices: [
             {
-              uid: "device-1",
-              siteUid: "site-1",
+              uid: "aaaaaaaa-0001-1496-3e70-000000000001",
+              siteUid: "bbbbbbbb-0001-4000-8000-000000000001",
               siteName: "Site A",
               hostname: "APP-HV-HOST06",
               intIpAddress: "10.0.0.5",
@@ -99,13 +99,13 @@ describe("datto_list_site_network_interfaces", () => {
       return undefined;
     });
 
-    const res = await call("datto_list_site_network_interfaces", { siteUid: "site-1" });
+    const res = await call("datto_list_site_network_interfaces", { siteUid: "bbbbbbbb-0001-4000-8000-000000000001" });
     const { count, devices } = await resultJson(res);
 
-    expect(capturedUrl).toContain("/v2/site/site-1/devices/network-interface");
+    expect(capturedUrl).toContain("/v2/site/bbbbbbbb-0001-4000-8000-000000000001/devices/network-interface");
     expect(count).toBe(1);
     expect(devices[0]).toMatchObject({
-      uid: "device-1",
+      uid: "aaaaaaaa-0001-1496-3e70-000000000001",
       hostname: "APP-HV-HOST06",
       intIpAddress: "10.0.0.5",
       extIpAddress: "203.0.113.5",
@@ -116,8 +116,8 @@ describe("datto_list_site_network_interfaces", () => {
   });
 
   it("stops paginating once `max` devices are collected", async () => {
-    const PAGE_1 = `${DATTO_HOST}/api/v2/site/site-1/devices/network-interface?max=1`;
-    const PAGE_2 = `${DATTO_HOST}/api/v2/site/site-1/devices/network-interface?page=2`;
+    const PAGE_1 = `${DATTO_HOST}/api/v2/site/bbbbbbbb-0001-4000-8000-000000000001/devices/network-interface?max=1`;
+    const PAGE_2 = `${DATTO_HOST}/api/v2/site/bbbbbbbb-0001-4000-8000-000000000001/devices/network-interface?page=2`;
 
     stubFetch((url) => {
       if (url === PAGE_1) {
@@ -129,7 +129,7 @@ describe("datto_list_site_network_interfaces", () => {
       return undefined; // PAGE_2 must never be fetched once max is hit
     });
 
-    const res = await call("datto_list_site_network_interfaces", { siteUid: "site-1", max: 1 });
+    const res = await call("datto_list_site_network_interfaces", { siteUid: "bbbbbbbb-0001-4000-8000-000000000001", max: 1 });
     const { count, devices } = await resultJson(res);
 
     expect(count).toBe(1);
