@@ -44,7 +44,12 @@ async function resultJson(res: Response): Promise<ToolJson> {
     result?: { content?: { text?: string }[]; isError?: boolean };
   };
   expect(body.result?.isError).toBeFalsy();
-  return JSON.parse(body.result?.content?.[0]?.text ?? "{}");
+  // The result is wrapped in the untrusted-content boundary; unwrap it.
+  const text = body.result?.content?.[0]?.text ?? "{}";
+  const open = "<datto-data>\n";
+  const start = text.startsWith(open) ? open.length : 0;
+  const end = text.startsWith(open) ? text.indexOf("\n</datto-data>") : text.length;
+  return JSON.parse(text.slice(start, end));
 }
 
 function stubFetch(handler: (url: string) => Response | undefined) {

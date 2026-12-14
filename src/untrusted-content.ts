@@ -76,6 +76,8 @@ const REASONS: Record<string, string> = {
     "Hostnames are set on the device itself, so a compromised or malicious endpoint can name itself anything, including text designed to look like an instruction.",
   datto_list_activity_logs:
     "Activity log `details` and `hostname` embed strings chosen by whatever ran on the endpoint or was typed into a remote session (process names, file paths, command lines) — a compromised device can shape this text freely to look like something other than a log entry.",
+  datto_list_site_network_interfaces:
+    "Per-device hostnames here are set on the device itself, so a compromised or malicious endpoint can name itself anything, including text designed to look like an instruction.",
   datto_get_esxi_host_audit:
     "Guest VM names, datastore names, and other fields in this audit are set on the ESXi host itself, so a compromised host can shape them freely, including text designed to look like an instruction.",
 };
@@ -115,11 +117,6 @@ const DEFAULT_REASON =
  *   admin (or the user themself) through Datto RMM's own user management,
  *   not read off a managed endpoint — nothing here is attacker-shapable by
  *   compromising a device.
- * - `datto_list_site_network_interfaces`: hostnames here come from the same
- *   source as `datto_list_devices`' hostnames, so this one is arguably
- *   borderline — deliberately left unwrapped for now, matching the brief
- *   that didn't call for it, but worth revisiting if this tool's hostname
- *   field is ever surfaced somewhere an injected name could cause harm.
  */
 export const UNTRUSTED_CONTENT_TOOLS: ReadonlySet<string> = new Set([
   "datto_list_devices",
@@ -133,6 +130,7 @@ export const UNTRUSTED_CONTENT_TOOLS: ReadonlySet<string> = new Set([
   "datto_find_device_by_mac",
   "datto_list_activity_logs",
   "datto_get_esxi_host_audit",
+  "datto_list_site_network_interfaces",
 ]);
 
 /** `DATTO_UNTRUSTED_MARKERS=off` (case-insensitive) disables wrapping. */
