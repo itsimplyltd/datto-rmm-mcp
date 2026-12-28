@@ -22,6 +22,7 @@
  */
 
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { REQUESTER_HEADER, parseRequester } from "./job-requester.js";
 import {
   createMcpServer,
   resolveGatewayCredentials,
@@ -125,7 +126,12 @@ export default {
       // so elicitation helpers resolve *this* request's server even after
       // await gaps, and never a concurrent request's — see
       // utils/server-ref.ts.
-      const server = createMcpServer(credOverrides);
+      const server = createMcpServer(
+        credOverrides,
+        isGatewayMode
+          ? { requester: parseRequester(request.headers.get(REQUESTER_HEADER) ?? undefined) }
+          : undefined
+      );
       const transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,

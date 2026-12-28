@@ -16,6 +16,7 @@ import {
   resolveGatewayCredentials,
   type DattoCredentials,
 } from "./mcp-server.js";
+import { REQUESTER_HEADER, parseRequester } from "./job-requester.js";
 import { runWithServerRef, bindServerRef } from "./utils/server-ref.js";
 import { verifyS2sHeader } from "./s2s-verify.js";
 import {
@@ -43,11 +44,11 @@ const S2S_FLOOR = 1;
 const MIN_S2S_SECRET_LENGTH = 32;
 
 /**
- * Every header this backend reads for credentials or the vendor platform and
- * that cred-router sets. If present on a v3 request it must be signed.
- * (X-Mcp-User-Upn is set by cred-router but never read here, so it is not listed.)
+ * Every header this backend reads and that cred-router sets: credentials, the
+ * vendor platform, and the user named on quick jobs. If present on a v3 request
+ * it must be signed.
  */
-const REQUIRE_SIGNED_HEADERS = ["x-datto-api-key", "x-datto-api-secret", "x-datto-platform"];
+const REQUIRE_SIGNED_HEADERS = ["x-datto-api-key", "x-datto-api-secret", "x-datto-platform", REQUESTER_HEADER];
 assertRequireSignedHeaders(REQUIRE_SIGNED_HEADERS);
 
 /** One per process; v3 nonces are single-use inside the skew window. */
@@ -182,7 +183,12 @@ async function startHttpTransport(): Promise<void> {
           }
 
           // Stateless: create fresh server + transport for each request
-          const server = createMcpServer(gatewayCredentials);
+          const server = createMcpServer(
+            gatewayCredentials,
+            isGatewayMode
+              ? { requester: parseRequester(req.headers[REQUESTER_HEADER] as string | undefined) }
+              : undefined
+          );
           const transport = new StreamableHTTPServerTransport({
             sessionIdGenerator: undefined,
             enableJsonResponse: true,

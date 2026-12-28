@@ -40,6 +40,7 @@ import {
 import { ALERT_CARD_HTML } from "./generated/alert-card-html.js";
 import { getDevicePatches, getSitePatches, type InstallStatus } from "./patches.js";
 import { listDevices, type ListDevicesInput } from "./list-devices.js";
+import { attributedJobName } from "./job-requester.js";
 
 /**
  * Returns an error message naming any argument the tool does not declare in
@@ -407,8 +408,14 @@ interface QuickJobRequestBody {
  * AsyncLocalStorage context (via `runWithServerRef` / `bindServerRef`) so
  * elicitation helpers (`utils/elicitation.ts`) resolve the right server
  * even after await gaps. See `utils/server-ref.ts` for why this matters.
+ *
+ * `gateway` is passed only in gateway mode. Quick jobs then carry the
+ * requester's name, and are refused when the gateway did not name one.
  */
-export function createMcpServer(credentialOverrides?: DattoCredentials): Server {
+export function createMcpServer(
+  credentialOverrides?: DattoCredentials,
+  gateway?: { requester: string | undefined }
+): Server {
   const server = new Server(
     {
       name: "datto-rmm-mcp",
@@ -621,7 +628,8 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
               },
               jobName: {
                 type: "string",
-                description: "Name for the quick job",
+                description:
+                  "Name for the quick job. Through the gateway, your user name is added at the start.",
               },
               componentUid: {
                 type: "string",
@@ -1292,12 +1300,26 @@ export function createMcpServer(credentialOverrides?: DattoCredentials): Server 
             variables?: Record<string, string>;
           };
 
+          if (gateway && !gateway.requester) {
+            return {
+              content: [
+                {
+                  type: "text",
+                  text: "Error: the gateway did not say who is asking, so the job was not created. Datto would have no record of who ran it.",
+                },
+              ],
+              isError: true,
+            };
+          }
+
           // Public inputSchema keeps `variables` as a friendly key/value map
           // (a nicer calling convention for an LLM) — convert to the array
           // of {name, value} pairs the live API actually requires. See the
           // QuickJobRequestBody comment above for why this nesting exists.
           const jobRequest: QuickJobRequestBody = {
-            jobName,
+            jobName: gateway?.requester
+              ? attributedJobName(jobName, gateway.requester)
+              : jobName,
             jobComponent: {
               componentUid,
               variables: Object.entries(variables ?? {}).map(
