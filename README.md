@@ -97,9 +97,9 @@ Datto RMM uses regional API endpoints. Select the platform that matches your acc
 | `datto_list_site_network_interfaces` | IP and MAC addresses for every device in a site |
 | `datto_get_esxi_host_audit` | Get audit data for a VMware ESXi host (only works for actual ESXi hosts) |
 
-### Fork notes (IT Simply)
+### Fork notes
 
-- **4 Oct 2026 (`1.9.0-itsl2`):** Added the five read tools above, plus a fix
+- **4 Oct 2026 (`1.9.0-fork2`):** Added the five read tools above, plus a fix
   to `datto_get_site_patches`, which was calling the plural
   `/v2/sites/{siteUid}/patches` (404s live) instead of the real, singular
   `/v2/site/{siteUid}/patches`.

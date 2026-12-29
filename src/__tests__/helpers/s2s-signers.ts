@@ -1,5 +1,5 @@
 /**
- * TEST HELPERS ONLY. Ports of cred-router's signers (itsimplyltd/MCP-Gateway
+ * TEST HELPERS ONLY. Ports of cred-router's signers (the gateway repository,
  * cred-router/src/s2sV3.js `s2sHeaderV3` / `canonicalV3`, and index.js `s2sHeader`)
  * so the HTTP tests sign requests the way the gateway does.
  */

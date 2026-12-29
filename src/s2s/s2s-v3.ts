@@ -1,4 +1,5 @@
-// Copyright IT Simply Ltd. Canonical copy lives in itsimplyltd/MCP-Gateway s2s/s2s-v3.ts; vendored copies must stay byte-identical (CI hash pin).
+// Copyright IT Simply Ltd.
+// Canonical copy: s2s/s2s-v3.ts in the gateway repository. Vendored copies must stay byte-identical (CI hash pin).
 //
 // S2S v3 verifier (design: docs/superpowers/specs/2026-11-13-s2s-v3-design.md, 2.1 and 2.3).
 //
@@ -345,7 +346,7 @@ export function checkGatewayRequest(a: VerifyArgs & {
   if (looksLikeV3(headerValue)) {
     // At the final phase (effective minimum 3) the header rule is ALWAYS enforced,
     // whatever mode the caller passed, so a backend left in report mode cannot
-    // look finished while enforcing nothing on headers (security review, PR 53).
+    // look finished while enforcing nothing on headers.
     const r = verifyV3(effective === 3 ? { ...a, headerRuleMode: 'enforce' } : a);
     if (!r.ok) return { ok: false, version: 0, reason: r.reason };
     return r.unsignedHeaderNames === undefined ? { ok: true, version: 3 } : { ok: true, version: 3, unsignedHeaderNames: r.unsignedHeaderNames };

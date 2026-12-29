@@ -26,7 +26,7 @@ import {
   effectiveMinVersion,
   handleGatewayRequest,
   type GatewayLogger,
-} from "./itsl/s2s-v3.js";
+} from "./s2s/s2s-v3.js";
 import { installRedirectGuard } from "./redirect-guard.js";
 
 // ---------------------------------------------------------------------------

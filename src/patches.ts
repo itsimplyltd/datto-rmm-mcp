@@ -68,7 +68,7 @@ export interface PatchListOptions {
  * What the patch tools return. `totalCount` is Datto's own count, so a caller
  * can always tell a complete answer from a capped one. The API pages these
  * endpoints at 250 rows, and returning the first page as if it were the whole
- * list (as this server did until 1.9.0-itsl3) reads as a complete answer.
+ * list (as this server did until 1.9.0-fork3) reads as a complete answer.
  */
 export interface PatchList {
   totalCount: number;

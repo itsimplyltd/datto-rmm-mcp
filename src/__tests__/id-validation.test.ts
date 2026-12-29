@@ -1,5 +1,5 @@
 /**
- * DRMM-002: every id a tool accepts must be validated before any SDK or
+ * Every id a tool accepts must be validated before any SDK or
  * network call, because the client library puts ids into URL paths verbatim.
  *
  * Drives real tools/call round-trips through the Worker entrypoint with the
