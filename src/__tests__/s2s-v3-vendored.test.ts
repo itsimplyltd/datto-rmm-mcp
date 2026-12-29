@@ -1,6 +1,6 @@
 /**
- * The vendored S2S v3 verifier (src/itsl/s2s-v3.ts) must stay byte-identical to
- * itsimplyltd/MCP-Gateway s2s/s2s-v3.ts and must pass the shared vectors.
+ * The vendored S2S v3 verifier (src/s2s/s2s-v3.ts) must stay byte-identical to
+ * the canonical s2s/s2s-v3.ts in the gateway repository and must pass the shared vectors.
  * Port of MCP-Gateway s2s/s2s-v3.test.ts (node:test) to vitest.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -14,14 +14,14 @@ import {
   NonceCache, RawBodyError, readRawBody, verifyV3, checkGatewayRequest, canonicalV3, parseV3Header,
   INGRESS_EXEMPT_HEADERS, assertRequireSignedHeaders, stripExemptHeaders, formatUnsignedHeaderReport,
   ReportRateLimiter, respondAndClose, effectiveMinVersion,
-} from "../itsl/s2s-v3.js";
+} from "../s2s/s2s-v3.js";
 
-// sha256 of itsimplyltd/MCP-Gateway s2s/s2s-v3.ts (main at ff55ad8, PR 55).
-const CANONICAL_S2S_V3_SHA256 = "3160ee243febcf990c4eb84f514c254a7d9a98592fa1d9b53888f1ad0dde11b0";
+// sha256 of the canonical s2s/s2s-v3.ts in the gateway repository.
+const CANONICAL_S2S_V3_SHA256 = "0559e414e032b8ac2935fddca299f96269135cbd85d4f7e74792a184f6548ba4";
 
 describe("vendored copy", () => {
   it("is byte-identical to the canonical file (hash pin)", () => {
-    const bytes = readFileSync(new URL("../itsl/s2s-v3.ts", import.meta.url));
+    const bytes = readFileSync(new URL("../s2s/s2s-v3.ts", import.meta.url));
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(CANONICAL_S2S_V3_SHA256);
   });
 });

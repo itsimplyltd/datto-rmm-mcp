@@ -1,8 +1,7 @@
 /**
  * RMM console user accounts: `GET /v2/account/users`.
  *
- * Confirmed live against our own Datto RMM account (syrah platform,
- * 4 Oct 2026): 35 users, all on one page. Paginates internally (there's no
+ * Confirmed against the live API. Paginates internally (there's no
  * caller-facing cursor here, unlike activity logs) via the safe
  * query-string-only follow in `dattoGetAllPages`, capped at 1000 users.
  *

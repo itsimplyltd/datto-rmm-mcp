@@ -1,2 +1,2 @@
-src/itsl/s2s-v3.ts text eol=lf
+src/s2s/s2s-v3.ts text eol=lf
 vendor/wyre/*.tgz binary

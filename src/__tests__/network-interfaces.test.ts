@@ -2,7 +2,7 @@
  * Coverage for datto_list_site_network_interfaces, which calls Datto RMM's
  * GET /v2/site/{siteUid}/devices/network-interface directly via `dattoGet`.
  * The array key (`devices`, each with a `nics` array) comes straight from
- * the spec's response schema for this path, confirmed 4 Oct 2026.
+ * the spec's response schema for this path.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
 import worker from "../worker.js";

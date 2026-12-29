@@ -1,5 +1,5 @@
 {
-  "description": "S2S v3 shared vectors. Canonical copy: itsimplyltd/MCP-Gateway s2s/s2s-v3-vectors.json. Frozen: generated once from cred-router/src/s2sV3.js, then never regenerated except by a reviewed spec change.",
+  "description": "S2S v3 shared vectors. Canonical copy: s2s/s2s-v3-vectors.json in the gateway repository. Frozen: generated once from cred-router/src/s2sV3.js, then never regenerated except by a reviewed spec change.",
   "secret": "vector-s2s-abcdefghijklmnopqrstuvwxyz0123",
   "t": 1800000000,
   "positive": [

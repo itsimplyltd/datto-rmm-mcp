@@ -10,7 +10,7 @@
  * to "error" whenever the caller did not choose one.
  */
 
-const GUARDED = Symbol.for("itsl.redirectGuard");
+const GUARDED = Symbol.for("fetch.redirectGuard");
 
 type GuardedFetch = typeof fetch & { [GUARDED]?: true };
 

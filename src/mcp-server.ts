@@ -222,7 +222,7 @@ export interface DeviceMatch {
  * Strips null/empty-string UDF (user-defined field) entries from a device
  * record before it's serialised to the caller.
  *
- * Live sweep (4 Oct 2026) found every device record carries a `udf` object
+ * The live API returns every device record with a `udf` object
  * with 300 keys (`udf1`-`udf300`), almost all null — about 2,500 tokens of
  * pure noise per device, meaning `datto_list_devices` with its default
  * max: 50 was returning roughly 125k tokens of nulls alone. Only non-null,
