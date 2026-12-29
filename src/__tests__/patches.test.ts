@@ -1,6 +1,6 @@
 /**
- * Coverage for src/patches.ts, specifically the 4 Oct 2026 fix to
- * datto_get_site_patches: it was calling the plural `/v2/sites/{siteUid}/patches`,
+ * Coverage for src/patches.ts, specifically the path used by
+ * datto_get_site_patches: it must not call the plural `/v2/sites/{siteUid}/patches`,
  * which 404s live ("No static resource v2/sites/..."). The real path is
  * singular: `/v2/site/{siteUid}/patches`.
  */

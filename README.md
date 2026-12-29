@@ -99,7 +99,7 @@ Datto RMM uses regional API endpoints. Select the platform that matches your acc
 
 ### Fork notes
 
-- **4 Oct 2026 (`1.9.0-fork2`):** Added the five read tools above, plus a fix
+- **`1.9.0-fork2`:** Added the five read tools above, plus a fix
   to `datto_get_site_patches`, which was calling the plural
   `/v2/sites/{siteUid}/patches` (404s live) instead of the real, singular
   `/v2/site/{siteUid}/patches`.

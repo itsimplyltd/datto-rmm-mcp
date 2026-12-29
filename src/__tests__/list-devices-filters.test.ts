@@ -1,11 +1,10 @@
 /**
  * datto_list_devices filters and the server-wide unknown-argument check.
  *
- * Found 2026-10-05: datto_list_devices accepted deviceType / deviceClass,
- * which it did not declare, and silently returned the head of the unfiltered
- * fleet cut to max ("no ESXi hosts" when there was one). The same happened
- * with deviceUid on datto_list_activity_logs, which returned other clients'
- * activity. Unknown arguments are now refused for every tool.
+ * An argument a tool does not declare must not be silently dropped: the result
+ * would be the head of the unfiltered list cut to max, which reads as a
+ * filtered answer ("no ESXi hosts" when there is one), or could include records
+ * from outside the intended scope. Unknown arguments are refused for every tool.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import worker from "../worker.js";

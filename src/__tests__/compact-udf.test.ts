@@ -2,7 +2,7 @@
  * Coverage for compactUdf (src/mcp-server.ts), applied to every device
  * record datto_list_devices and datto_get_device return.
  *
- * Live sweep (4 Oct 2026) found every device record carries a `udf` object
+ * The live API returns every device record with a `udf` object
  * with 300 keys (`udf1`-`udf300`), almost all null - about 2,500 tokens of
  * pure noise per device. compactUdf drops the null/empty-string entries so
  * only real UDF values (e.g. an RMM policy's note) survive.

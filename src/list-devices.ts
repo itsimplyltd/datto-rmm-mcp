@@ -7,9 +7,9 @@
  * would pass other plausible filters (deviceType, deviceClass) that were
  * silently dropped. The result was the head of the unfiltered fleet cut to
  * `max`, which reads as a confident answer: "filtered for ESXi hosts, none
- * found" when one existed (found 2026-10-05).
+ * found" when one exists.
  *
- * Live API facts (syrah, verified 2026-10-05):
+ * Live API facts:
  * - GET /v2/account/devices accepts hostname, deviceType, operatingSystem and
  *   siteName, each a case-insensitive LIKE (partial match). deviceType matches
  *   deviceType.category, e.g. "esxi" finds category "ESXi Host".
@@ -54,7 +54,7 @@ interface DevicesPage {
 const PAGE_SIZE = 250;
 const DEFAULT_MAX = 50;
 const MAX_LIMIT = 5000;
-/** Most devices a client-side filter will scan before giving up; the live fleet is about 1,230. */
+/** Most devices a client-side filter will scan before giving up; an account can hold well over a thousand. */
 const SCAN_LIMIT = 20000;
 
 function contains(haystack: unknown, needle: string): boolean {

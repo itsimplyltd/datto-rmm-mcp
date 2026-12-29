@@ -1,8 +1,7 @@
 /**
  * The RMM activity log: `GET /v2/activity-logs`.
  *
- * Confirmed live against our own Datto RMM account (syrah platform, 4 Oct
- * 2026). Covers who remotely took over or screen-controlled a device and
+ * Confirmed against the live API. Covers who remotely took over or screen-controlled a device and
  * when, web remote PowerShell sessions, file transfers, jobs created and
  * deployed, console logins, and patch runs.
  *

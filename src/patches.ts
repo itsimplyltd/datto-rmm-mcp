@@ -15,16 +15,15 @@
  * method later (once/if upstream adds one) is a drop-in replacement rather
  * than a behavior change.
  *
- * Live-tested against our own Datto RMM account (syrah platform) before
- * writing this: GET /v2/device/{uid}/patches returns
+ * Checked against the live API before writing this: GET /v2/device/{uid}/patches returns
  * { pageDetails, patches: [{ patchId, category, type, title, description,
  * releaseDate, severity, maxSize, rebootRequired, requireUserInput,
  * kbArticleId, installStatus, manualOverride }] } - installStatus is the
  * per-patch installed/missing/pending signal this module exists to expose.
  *
  * GET /v2/site/{siteUid}/patches is SINGULAR "site", not "sites" - this
- * module called the plural form until 4 Oct 2026, which 404s live with
- * "No static resource v2/sites/...". Fixed to match the real path.
+ * the plural form 404s live with
+ * "No static resource v2/sites/...".
  */
 
 import type { DattoCredentials } from "./mcp-server.js";
